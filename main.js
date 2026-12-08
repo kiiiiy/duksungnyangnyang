@@ -46,7 +46,7 @@
   }
 
   const cone = new THREE.ConeGeometry(1, 1, 4);
-  function cat(fur, light, stripe, collar) {
+  function cat(fur, light, stripe, collar, design='tabby') {
     const root = new THREE.Group();
     root.position.y = 0.038;
     scene.add(root);
@@ -54,6 +54,15 @@
     root.add(body);
     ball(body, fur, 0, 0.42, -0.1, 0.25, 0.27, 0.47);
     ball(body, light, 0, 0.42, 0.22, 0.2, 0.22, 0.16);
+    if(design==='tuxedo')ball(body,0xfff4e0,0,0.38,0.29,0.19,0.20,0.13);
+    if(design==='patches') {
+      for(const side of [-1,1])ball(body,0xf4c79d,side*0.19,0.46,-0.16,0.07,0.16,0.23);
+    }
+    if(design==='tabby') {
+      for(const side of [-1,1])for(const z of [-0.31,-0.13,0.05]) {
+        ball(body,stripe,side*0.22,0.47,z,0.035,0.105,0.032);
+      }
+    }
     ball(body, collar, 0, 0.58, 0.26, 0.2, 0.065, 0.19);
     ball(body, 0xecc473, 0, 0.56, 0.44, 0.045, 0.047, 0.032);
     const legs = [];
@@ -78,6 +87,7 @@
     head.position.set(0, 0.62, 0.29);
     body.add(head);
     ball(head, fur, 0, 0.14, 0.02, 0.265, 0.22, 0.21);
+    if(design==='patches')ball(head,0xf4c79d,-0.11,0.20,0.155,0.12,0.13,0.07);
     for (const side of [-1, 1]) {
       const ear = part(head, cone, fur, side * 0.17, 0.34, 0.012, 0.14, 0.25, 0.13);
       ear.rotation.z = -side * 0.22;
@@ -86,13 +96,21 @@
       ball(head, 0x263035, side * 0.097, 0.15, 0.212, 0.035, 0.046, 0.021);
       ball(head, 0xfff3d8, side * 0.097 - 0.009, 0.166, 0.228, 0.009, 0.011, 0.008);
       ball(head, light, side * 0.046, 0.079, 0.219, 0.075, 0.048, 0.049);
-      ball(head, stripe, side * 0.16, 0.245, 0.159, 0.041, 0.017, 0.015).rotation.z = side * 0.45;
+      if(design==='tabby')ball(head, stripe, side * 0.16, 0.245, 0.159, 0.041, 0.017, 0.015).rotation.z = side * 0.45;
     }
     ball(head, 0x955958, 0, 0.109, 0.263, 0.033, 0.022, 0.016);
     return { root, body, head, legs };
   }
 
-  const player = cat(0xd78550, 0xffdfb3, 0xad6042, 0x458577);
+  function makeAvatar(profile) {
+    const fur=new THREE.Color(CAMPUS_DATA.colors[profile.color]);
+    const light=profile.design==='tuxedo'?0xfff4e0:fur.clone().lerp(new THREE.Color(0xffdbae),0.38).getHex();
+    return cat(fur.getHex(),light,fur.clone().multiplyScalar(0.56).getHex(),0x458577,profile.design);
+  }
+  function disposeAvatar(avatar) {
+    avatar.root.traverse(node=>{if(node.geometry?.type==='TubeGeometry')node.geometry.dispose();});
+    avatar.root.removeFromParent();
+  }
   const npc = cat(0x8594b9, 0xe2e7f2, 0x66759c, 0xa65769);
 
   const state=WALK.create();
@@ -108,8 +126,13 @@
   const labels=new Map();
   const directory=new Map();
   const peers=new Map();
+  const bubbles=new Map();
+  const greetings=new Map();
+  const stamps=new Map();
   const projection=new THREE.Vector3();
-  const colors=[0x75a38d,0xb07b9a,0xbe994e,0x6f96ad,0xc38d81];
+  const stampGeometry=new THREE.PlaneGeometry(2.2,2.2);
+  let ownId;
+  let player;
 
   function resize() {
     width=Math.max(1,stage.clientWidth);
@@ -146,7 +169,16 @@
     labels.set(p,marker(String(p.id),'map-pin'));
   }
   const me=marker('나','player-pin me');
-  const friend=marker('친구 NPC','player-pin npc');
+  const friend=marker('NPC 덕냥이','player-pin npc');
+  const npcBubble=marker('나는 덕냥이다','speech-bubble');
+  const social=createSocialUI(profile=>{
+    if(player)disposeAvatar(player);
+    player=makeAvatar(profile);
+    me.textContent=profile.name+' · 나';
+  });
+  const localProfile=social.profile();
+  player=makeAvatar(localProfile);
+  me.textContent=localProfile.name+' · 나';
   toggle.addEventListener('click',()=>view(mode==='map'?'player':'map'));
   stage.addEventListener('wheel',event=>{
     event.preventDefault();
@@ -160,7 +192,10 @@
   const keys=new Set();
   const controls=new Set(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyA','KeyD','KeyW','KeyS']);
   addEventListener('keydown',event=>{
+    if(event.target instanceof Element&&event.target.closest('input,textarea,select,[contenteditable],dialog'))return;
+    if(document.querySelector('dialog[open]'))return;
     if (event.code==='KeyM' && !event.repeat) view(mode==='map'?'player':'map');
+    if (event.code==='KeyE' && !event.repeat) social.greet();
     if (!controls.has(event.code)) return;
     event.preventDefault();
     if (!keys.size && mode!=='player') view('player');
@@ -168,6 +203,7 @@
   });
   addEventListener('keyup',event=>keys.delete(event.code));
   addEventListener('blur',()=>keys.clear());
+  addEventListener('focusin',event=>{if(event.target instanceof Element&&event.target.closest('input,textarea,select,dialog'))keys.clear();});
   document.addEventListener('visibilitychange',()=>{if(document.hidden)keys.clear();});
   const held=(a,b)=>Number(keys.has(a)||keys.has(b));
 
@@ -181,8 +217,9 @@
     const ids=new Set();
     for(const p of players) {
       ids.add(p.id);
+      const profile=CAMPUS_DATA.profile(p);
       if (!peers.has(p.id)) {
-        const avatar=cat(colors[parseInt(p.id[0],16)%colors.length],0xf4e7d7,0x6d765f,0x936045);
+        const avatar=makeAvatar(profile);
         avatar.root.position.set(p.x,0.038,p.z);
         avatar.root.rotation.y=p.yaw;
         const button=document.createElement('button');
@@ -191,14 +228,23 @@
         button.setAttribute('aria-pressed','false');
         button.addEventListener('click',()=>view('peer',p.id));
         playerList.append(button);
-        peers.set(p.id,{avatar,node:marker(p.name,'player-pin remote'),button,pose:p,stride:0});
+        peers.set(p.id,{avatar,node:marker(profile.name,'player-pin remote'),button,pose:p,profile,stride:0});
       }
-      peers.get(p.id).pose=p;
+      const existing=peers.get(p.id);
+      if(existing.profile.design!==profile.design||existing.profile.color!==profile.color) {
+        const old=existing.avatar;
+        existing.avatar=makeAvatar(profile);
+        existing.avatar.root.position.copy(old.root.position);
+        existing.avatar.root.rotation.copy(old.root.rotation);
+        disposeAvatar(old);
+      }
+      if(existing.profile.name!==profile.name)existing.node.textContent=existing.button.textContent=profile.name;
+      existing.profile=profile;
+      existing.pose=p;
     }
     for(const [id,p] of peers) {
       if(ids.has(id)) continue;
-      p.avatar.root.traverse(node=>{if(node.geometry?.type==='TubeGeometry')node.geometry.dispose();});
-      p.avatar.root.removeFromParent();
+      disposeAvatar(p.avatar);
       p.node.remove();
       p.button.remove();
       peers.delete(id);
@@ -207,7 +253,80 @@
     onlinePlayers.hidden=peers.size===0;
   }
 
-  connectCampus(updatePeers,message=>{if(presence.textContent!==message)presence.textContent=message;},
+  function say(id,text) {
+    if(!bubbles.has(id))bubbles.set(id,{node:marker('','speech-bubble'),expires:0});
+    const bubble=bubbles.get(id);
+    bubble.node.textContent=text;
+    bubble.expires=Date.now()+6500;
+  }
+
+  function refreshStamps(records) {
+    const now=Date.now();
+    const ids=new Set(records.filter(record=>record.expires>now).map(record=>record.id));
+    for(const [id,stamp] of stamps) {
+      if(ids.has(id))continue;
+      stamp.mesh.removeFromParent();
+      stamp.mesh.material.map.dispose();
+      stamp.mesh.material.dispose();
+      stamps.delete(id);
+    }
+    for(const stamp of records) {
+      if(!ids.has(stamp.id)||stamps.has(stamp.id))continue;
+      const canvas=document.createElement('canvas');
+      canvas.width=canvas.height=256;
+      const ctx=canvas.getContext('2d');
+      ctx.beginPath();
+      ctx.arc(128,128,110,0,Math.PI*2);
+      ctx.fillStyle='#f8ebcd';
+      ctx.fill();
+      ctx.strokeStyle='#684840';
+      ctx.lineWidth=8;
+      ctx.stroke();
+      paintCampusCat(ctx,stamp.profile,128,114,138);
+      ctx.font='bold 23px sans-serif';
+      ctx.fillStyle='#4e3431';
+      ctx.textAlign='center';
+      ctx.fillText(stamp.profile.name,128,193,170);
+      const map=new THREE.CanvasTexture(canvas);
+      map.colorSpace=THREE.SRGBColorSpace;
+      const mesh=new THREE.Mesh(stampGeometry,new THREE.MeshBasicMaterial({map,transparent:true,depthWrite:false}));
+      mesh.rotation.x=-Math.PI/2;
+      const ground=CAMPUS_DATA.places.find(p=>['field','track','park'].includes(p.type)&&
+        Math.abs(stamp.x-p.x)<=p.w/2&&Math.abs(stamp.z-p.z)<=p.d/2);
+      mesh.position.set(stamp.x,ground?.type==='track'?0.287:ground?.type==='field'?0.178:ground?.type==='park'?0.142:0.118,stamp.z);
+      scene.add(mesh);
+      stamps.set(stamp.id,{mesh,expires:stamp.expires});
+    }
+  }
+
+  function onSocial(data,id) {
+    if(id)ownId=id;
+    if(data.type==='social') {
+      social.setReady(true);
+      social.history(data.chat,data.book);
+      refreshStamps(data.marks);
+    } else if(data.type==='disconnected'||data.type==='unsupported') {
+      social.setReady(false);
+      ownId=undefined;
+      if(data.type==='unsupported')social.notice('꾸미기 동기화와 서버 기능은 새 서버 배포 후 활성화돼요.');
+    } else if(data.type==='chat') {
+      social.chat(data.entry);
+      say(data.entry.peerId,data.entry.text);
+    } else if(data.type==='book')social.book(data.entry);
+    else if(data.type==='progress')social.progress(data.collected,data.unlocked);
+    else if(data.type==='marks')refreshStamps(data.marks);
+    else if(data.type==='notice')social.notice(data.message);
+    else if(data.type==='greet') {
+      const now=Date.now();
+      for(const [cat,other] of [[data.a,data.b],[data.b,data.a]]) {
+        const yaw=Math.atan2(other.x-cat.x,other.z-cat.z);
+        greetings.set(cat.id,{now,yaw});
+        say(cat.id,'안녕!');
+      }
+    }
+  }
+
+  social.transport(connectCampus(updatePeers,message=>{if(presence.textContent!==message)presence.textContent=message;},
     ()=>({x:state.x,z:state.z,yaw:state.yaw,pitch:state.pitch,moving:state.moving}),spawn=>{
       if(firstConnection&&state.x===CAMPUS.spawn.x&&state.z===CAMPUS.spawn.z&&
         spawn&&Number.isFinite(spawn.x)&&Number.isFinite(spawn.z)&&CAMPUS.open(spawn.x,spawn.z)) {
@@ -215,7 +334,7 @@
         state.z=spawn.z;
       }
       firstConnection=false;
-    });
+    },onSocial,()=>({token:social.token,profile:social.profile()})));
 
   function animate(avatar,pose,stride) {
     avatar.body.position.y=pose.moving?Math.abs(Math.sin(stride))*0.045:0;
@@ -226,20 +345,34 @@
   }
   let lastTime;
   let stride=0;
+  let socialTick=0;
+  function applyGreeting(avatar,greeting,now) {
+    if(!greeting)return;
+    const phase=(now-greeting.now)/1650;
+    avatar.root.rotation.y=greeting.yaw;
+    avatar.head.rotation.x=0.40*Math.sin(2*Math.PI*phase)**2;
+  }
   function frame(now) {
     const dt=lastTime===undefined?0:Math.min((now-lastTime)/1000,0.05);
     lastTime=now;
-    WALK.step(state,held('ArrowRight','KeyD')-held('ArrowLeft','KeyA'),held('ArrowDown','KeyS')-held('ArrowUp','KeyW'),dt);
+    const wallTime=Date.now();
+    for(const [id,greeting] of greetings)if(wallTime-greeting.now>=1650)greetings.delete(id);
+    const currentGreeting=greetings.get(ownId);
+    if(currentGreeting&&state.elapsed===null) {
+      state.yaw=currentGreeting.yaw;
+      state.moving=false;
+    } else WALK.step(state,held('ArrowRight','KeyD')-held('ArrowLeft','KeyA'),held('ArrowDown','KeyS')-held('ArrowUp','KeyW'),dt);
     if(state.moving)stride+=dt*18;
     player.root.position.set(state.x,0.038,state.z);
     player.root.rotation.y=state.yaw;
     animate(player,state,stride);
+    if(state.elapsed===null)applyGreeting(player,currentGreeting,wallTime);
     npc.root.position.set(state.npcX,0.038,state.npcZ);
     npc.root.rotation.y=state.npcYaw;
     npc.head.rotation.x=state.npcPitch;
     const message=state.elapsed!==null?'두 덕냥이가 그루밍 중이에요'
       : !state.armed?'다시 만나려면 잠시 멀어졌다 돌아오세요'
-      : Math.hypot(state.x-state.npcX,state.z-state.npcZ)<12?'정문 앞 친구 NPC에게 다가가 보세요':'캠퍼스를 산책해 보세요';
+      : Math.hypot(state.x-state.npcX,state.z-state.npcZ)<12?'정문 앞 NPC 덕냥이에게 다가가 보세요':'캠퍼스를 산책해 보세요';
     if(status.textContent!==message)status.textContent=message;
     const factor=dt===0?1:1-Math.exp(-dt*8);
     if(mode==='map')targetGoal.set(4,0,-7);
@@ -260,6 +393,9 @@
     for(const [p,node] of labels)placeMarker(node,p.x,p.h+1.2,p.z,mode==='map'||selected===p);
     placeMarker(me,state.x,1.6,state.z);
     placeMarker(friend,state.npcX,1.6,state.npcZ,mode!=='map');
+    placeMarker(npcBubble,state.npcX,2.45,state.npcZ,mode!=='map');
+    let nearest;
+    let nearestDistance=3;
     for(const p of peers.values()) {
       const {pose,avatar,node}=p;
       const root=avatar.root;
@@ -269,7 +405,26 @@
       root.rotation.y+=Math.atan2(Math.sin(angle),Math.cos(angle))*factor;
       if(pose.moving)p.stride+=dt*18;
       animate(avatar,pose,p.stride);
+      applyGreeting(avatar,greetings.get(pose.id),wallTime);
       placeMarker(node,root.position.x,1.7,root.position.z);
+      const distance=Math.hypot(state.x-pose.x,state.z-pose.z);
+      if(distance<nearestDistance){nearestDistance=distance;nearest=pose;}
+    }
+    for(const [id,bubble] of bubbles) {
+      const avatar=id===ownId?player:peers.get(id)?.avatar;
+      if(wallTime>=bubble.expires||!avatar){bubble.node.remove();bubbles.delete(id);continue;}
+      const {x,z}=avatar.root.position;
+      placeMarker(bubble.node,x,2.45,z);
+    }
+    if(now>=socialTick) {
+      socialTick=now+90;
+      social.actions(state.x,state.z,state.elapsed===null&&!currentGreeting?nearest:undefined,CAMPUS.open(state.x,state.z));
+      for(const [id,stamp] of stamps)if(wallTime>=stamp.expires) {
+        stamp.mesh.removeFromParent();
+        stamp.mesh.material.map.dispose();
+        stamp.mesh.material.dispose();
+        stamps.delete(id);
+      }
     }
     renderer.render(scene,camera);
     requestAnimationFrame(frame);

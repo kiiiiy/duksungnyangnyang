@@ -1,10 +1,10 @@
-function connectCampus(onSnapshot,onStatus,readPose,onWelcome) {
+function connectCampus(onSnapshot,onStatus,readPose,onWelcome,onSocial,registration) {
   const configured = window.CAMPUS_WS_URL?.trim();
   const local = ['localhost','127.0.0.1','[::1]'].includes(location.hostname);
   const endpoint = configured || (local && location.protocol === 'http:' ? 'ws://' + location.host + '/ws' : '');
   if (!endpoint || (location.protocol === 'https:' && !endpoint.startsWith('wss://'))) {
     onStatus('오프라인 산책');
-    return;
+    return ()=>false;
   }
 
   let attempts=0;
@@ -13,6 +13,12 @@ function connectCampus(onSnapshot,onStatus,readPose,onWelcome) {
   let reconnect;
   let stopped=false;
   let id;
+  let supportsSocial=false;
+  function send(message) {
+    if(!supportsSocial||socket?.readyState!==WebSocket.OPEN||socket.bufferedAmount>=16384)return false;
+    socket.send(JSON.stringify(message));
+    return true;
+  }
   function start() {
     if (stopped) return;
     onStatus(attempts ? '다시 연결 중' : '서버 연결 중');
@@ -36,16 +42,21 @@ function connectCampus(onSnapshot,onStatus,readPose,onWelcome) {
         // The client can also join a server that has not been upgraded yet.
         const offset=parseInt(id.slice(0,8),16)/0x100000000;
         onWelcome(data.spawn??{x:-16+8*offset,z:21});
+        supportsSocial=data.features>=1;
+        if(supportsSocial)send({type:'hello',...registration()});
+        else onSocial({type:'unsupported'});
       }
       if (data.type==='snapshot' && id && Array.isArray(data.players)) {
         onSnapshot(data.players.filter(p=>p.id!==id));
         onStatus('온라인 ' + data.players.length + '명');
-      }
+      } else if(id&&supportsSocial&&data.type!=='welcome')onSocial(data,id);
     };
     socket.onclose=()=>{
       clearTimeout(connectionTimeout);
       clearInterval(timer);
       id=undefined;
+      supportsSocial=false;
+      onSocial({type:'disconnected'});
       onSnapshot([]);
       if (stopped) return;
       onStatus('서버 연결 끊김 · 산책 가능');
@@ -64,4 +75,5 @@ function connectCampus(onSnapshot,onStatus,readPose,onWelcome) {
     if(event.persisted){stopped=false;start();}
   });
   start();
+  return send;
 }

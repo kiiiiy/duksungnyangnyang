@@ -2,16 +2,18 @@ import { createServer } from 'node:http';
 import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { WebSocketServer } from 'ws';
+import { createSocial } from './campus-social.mjs';
+import { storageMode } from './campus-store.mjs';
 
 const publicFiles = new Map([
   ['index.html','text/html; charset=utf-8'], ['style.css','text/css; charset=utf-8'],
-  ...['main.js','walk.js','campus.js','online.js','online-config.js','vendor/three.min.js']
+  ...['main.js','walk.js','campus-data.js','campus.js','social-ui.js','online.js','online-config.js','vendor/three.min.js']
     .map(name => [name,'text/javascript; charset=utf-8'])
 ]);
 const server = createServer(async (req, res) => {
   const path = (req.url ?? '/').split('?')[0];
   if (path === '/health') {
-    res.writeHead(200, { 'Content-Type':'application/json' }).end('{"ok":true}');
+    res.writeHead(200, { 'Content-Type':'application/json' }).end(JSON.stringify({ok:true,features:1,storage:storageMode}));
     return;
   }
   if (path === '/online-config.js' && ['GET','HEAD'].includes(req.method)) {
@@ -56,6 +58,8 @@ function send(socket, payload) {
   if (socket.readyState === 1 && socket.bufferedAmount < 128_000) socket.send(JSON.stringify(payload));
 }
 
+const social=createSocial(peers,send);
+
 sockets.on('connection', socket => {
   const id = randomUUID();
   const occupied = new Set([...peers.keys()].map(client => client.spawn));
@@ -63,19 +67,28 @@ sockets.on('connection', socket => {
   socket.spawn = spawn;
   const peer = { id, name:'덕냥이 ' + id.slice(0,4).toUpperCase(), ...spawn, yaw:Math.PI/2, pitch:0, moving:false };
   peers.set(socket,peer);
-  send(socket,{ type:'welcome', id, spawn });
+  social.connect(socket);
+  send(socket,{ type:'welcome', id, spawn, features:1 });
   let lastUpdate = 0;
   socket.alive = true;
   socket.on('pong',()=>{socket.alive=true;});
   socket.on('error',()=>socket.terminate());
-  socket.on('close',()=>peers.delete(socket));
+  socket.on('close',()=>{peers.delete(socket);social.disconnect(socket);});
   socket.on('message',(data,binary) => {
-    const now = Date.now();
-    if (binary || now-lastUpdate < 65) return;
-    lastUpdate = now;
+    if(binary)return;
     let message;
     try { message = JSON.parse(data.toString()); } catch { return; }
-    if (!message || message.type !== 'pose') return;
+    if(!message||typeof message.type!=='string')return;
+    if(message.type!=='pose') {
+      social.handle(socket,peer,message).catch(error=>{
+        console.error('Social action failed:',error);
+        send(socket,{type:'notice',message:'서버에 저장하지 못했어요. 잠시 뒤 다시 시도해 주세요.'});
+      });
+      return;
+    }
+    const now=Date.now();
+    if(now-lastUpdate<65)return;
+    lastUpdate=now;
     const { x,z,yaw,pitch,moving } = message;
     if (![x,z,yaw,pitch].every(Number.isFinite) ||
         x < -40 || x > 50 || z < -37 || z > 23 ||
