@@ -33,7 +33,9 @@ function connectCampus(onSnapshot,onStatus,readPose,onWelcome) {
       if (data.type==='welcome') {
         id=data.id;
         attempts=0;
-        onWelcome(data.spawn);
+        // The client can also join a server that has not been upgraded yet.
+        const offset=parseInt(id.slice(0,8),16)/0x100000000;
+        onWelcome(data.spawn??{x:-16+8*offset,z:21});
       }
       if (data.type==='snapshot' && id && Array.isArray(data.players)) {
         onSnapshot(data.players.filter(p=>p.id!==id));
