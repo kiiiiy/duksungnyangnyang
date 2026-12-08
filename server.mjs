@@ -13,7 +13,7 @@ const publicFiles = new Map([
 const server = createServer(async (req, res) => {
   const path = (req.url ?? '/').split('?')[0];
   if (path === '/health') {
-    res.writeHead(200, { 'Content-Type':'application/json' }).end(JSON.stringify({ok:true,features:1,storage:storageMode}));
+    res.writeHead(200, { 'Content-Type':'application/json' }).end(JSON.stringify({ok:true,features:2,storage:storageMode}));
     return;
   }
   if (path === '/online-config.js' && ['GET','HEAD'].includes(req.method)) {
@@ -68,7 +68,7 @@ sockets.on('connection', socket => {
   const peer = { id, name:'덕냥이 ' + id.slice(0,4).toUpperCase(), ...spawn, yaw:Math.PI/2, pitch:0, moving:false };
   peers.set(socket,peer);
   social.connect(socket);
-  send(socket,{ type:'welcome', id, spawn, features:1 });
+  send(socket,{ type:'welcome', id, spawn, features:2 });
   let lastUpdate = 0;
   socket.alive = true;
   socket.on('pong',()=>{socket.alive=true;});

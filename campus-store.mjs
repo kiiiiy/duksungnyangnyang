@@ -36,7 +36,25 @@ async function save(value) {
   await rename(temp,file);
 }
 
-let data=(await load())??{members:{},book:[],marks:[]};
+function seedGuestbook(raw) {
+  const parsed=JSON.parse(raw);
+  if(!Array.isArray(parsed))throw Error('CAMPUS_GUESTBOOK_SEED must be a guestbook JSON array.');
+  return parsed.slice(-100).map(entry=>{
+    if(typeof entry?.id!=='string'||typeof entry.name!=='string'||typeof entry.text!=='string'||!Number.isFinite(entry.at)) {
+      throw Error('CAMPUS_GUESTBOOK_SEED contains an invalid entry.');
+    }
+    return {id:entry.id,name:entry.name,text:entry.text,at:entry.at};
+  });
+}
+
+let data=await load();
+if(data===null) {
+  data={members:{},book:[],marks:[]};
+  if(process.env.CAMPUS_GUESTBOOK_SEED) {
+    data.book=seedGuestbook(process.env.CAMPUS_GUESTBOOK_SEED);
+    await save(data);
+  }
+}
 let pending=Promise.resolve();
 
 export function readState(){

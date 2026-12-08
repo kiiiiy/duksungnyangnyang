@@ -1,5 +1,5 @@
 const CAMPUS = (() => {
-  const {places,bounds} = CAMPUS_DATA;
+  const {places,bounds,guestbook} = CAMPUS_DATA;
   const blocks = [];
   const spawn = { x:-12, z:21 };
   const npc = { x:-6.6, z:21 };
@@ -107,6 +107,33 @@ const CAMPUS = (() => {
       scene.add(label);
     }
 
+    function guestbookSign() {
+      const {x,z}=guestbook;
+      box(0x654e38,x,0.68,z,0.20,1.36,0.22);
+      blocks.push({x,z,w:0.20,d:0.22});
+      box(0x765a42,x,1.38,z,2.25,0.82,0.18);
+      const canvas=document.createElement('canvas');
+      canvas.width=480;
+      canvas.height=168;
+      const ctx=canvas.getContext('2d');
+      ctx.fillStyle='#f5ebcf';
+      ctx.fillRect(0,0,480,168);
+      ctx.strokeStyle='#7d674e';
+      ctx.lineWidth=3;
+      ctx.strokeRect(11,11,458,146);
+      ctx.fillStyle='#3b523f';
+      ctx.textAlign='center';
+      ctx.font='bold 31px sans-serif';
+      ctx.fillText('영근터',240,58);
+      ctx.font='bold 48px sans-serif';
+      ctx.fillText('방명록',240,120);
+      const texture=new THREE.CanvasTexture(canvas);
+      texture.colorSpace=THREE.SRGBColorSpace;
+      const face=new THREE.Mesh(new THREE.PlaneGeometry(2.12,0.74),new THREE.MeshBasicMaterial({map:texture}));
+      face.position.set(x,1.38,z+0.092);
+      scene.add(face);
+    }
+
     for(const p of places) {
       const {x,z,w,d,h,type}=p;
       if(type==='entrance') {
@@ -144,6 +171,7 @@ const CAMPUS = (() => {
         for(const side of [-1,1]) box(0x8f6d59,x+side*1.8,1.1,z,0.4,2.2,0.45);
       }
     }
+    guestbookSign();
 
     for(let i=0;i<37;i++) {
       const x=-39+i*2.32;

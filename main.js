@@ -162,7 +162,7 @@
     const number=document.createElement('span');
     number.textContent=String(p.id).padStart(2,'0');
     button.type='button';
-    button.append(number,p.name);
+    button.append(number,p.id===CAMPUS_DATA.guestbook.placeId?p.name+' · 방명록':p.name);
     button.addEventListener('click',()=>view('place',p));
     list.append(button);
     directory.set(p,button);

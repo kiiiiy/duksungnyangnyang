@@ -59,6 +59,7 @@ function createSocialUI(onProfile) {
   const bookLog=node('guestbook-log');
   const chatInput=node('chat-input');
   const bookInput=node('guestbook-input');
+  const bookButton=node('guestbook-open');
   const collectButton=node('collect-button');
   const stampButton=node('stamp-button');
   const greetButton=node('greet-button');
@@ -71,6 +72,7 @@ function createSocialUI(onProfile) {
   let until=0;
   let currentPlace;
   let currentPeer;
+  let nearBook=false;
 
   for(const [value,title] of Object.entries(CAMPUS_DATA.designs)) {
     const option=document.createElement('option');
@@ -123,7 +125,7 @@ function createSocialUI(onProfile) {
     button.addEventListener('click',()=>node(button.dataset.close).close());
   }
   node('collection-open').addEventListener('click',()=>node('collection-dialog').showModal());
-  node('guestbook-open').addEventListener('click',()=>node('guestbook-dialog').showModal());
+  bookButton.addEventListener('click',()=>{if(nearBook)node('guestbook-dialog').showModal();});
   node('chat-toggle').addEventListener('click',event=>{
     const panel=node('chat-panel');
     panel.hidden=!panel.hidden;
@@ -152,6 +154,7 @@ function createSocialUI(onProfile) {
   function submit(form,input,type,max) {
     form.addEventListener('submit',event=>{
       event.preventDefault();
+      if(type==='book'&&!nearBook)return;
       const text=CAMPUS_DATA.text(input.value,max);
       if(text&&perform({type,text}))input.value='';
     });
@@ -189,6 +192,8 @@ function createSocialUI(onProfile) {
   updateProgress([],false);
 
   function actions(x,z,peer,currentPlaceOpen) {
+    nearBook=CAMPUS_DATA.nearGuestbook(x,z);
+    bookButton.hidden=!nearBook;
     currentPlace=ready?CAMPUS_DATA.nearby(x,z,[...collected]):undefined;
     currentPeer=ready?peer:undefined;
     collectButton.hidden=!currentPlace;

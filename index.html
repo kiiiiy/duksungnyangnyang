@@ -26,7 +26,6 @@
       <span class="stamp-summary"><span>스탬프</span><strong id="stamp-total">0/21</strong></span>
       <progress id="stamp-progress" value="0" max="21" aria-hidden="true"></progress>
     </button>
-    <button id="guestbook-open" type="button" aria-haspopup="dialog">방명록</button>
   </div>
   <div class="layout">
     <section id="viewport" aria-label="3D 캠퍼스">
@@ -41,6 +40,7 @@
         <form id="chat-form" class="message-form"><input id="chat-input" aria-label="채팅 입력" placeholder="메시지 입력" maxlength="120" required><button type="submit">전송</button></form>
       </section>
       <div id="actions" class="actions">
+        <button id="guestbook-open" type="button" aria-haspopup="dialog" hidden>영근터 방명록 열기</button>
         <button id="collect-button" type="button" hidden>스탬프 받기</button>
         <button id="stamp-button" type="button" hidden>여기에 도장 찍기</button>
         <button id="greet-button" type="button" hidden>인사하기 <kbd>E</kbd></button>
@@ -81,7 +81,7 @@
 </dialog>
 <dialog id="guestbook-dialog" aria-labelledby="guestbook-title">
   <section class="dialog-content">
-    <h2 id="guestbook-title">서버 방명록</h2>
+    <h2 id="guestbook-title">영근터 방명록</h2>
     <div id="guestbook-log" role="log" aria-label="방명록 글"></div>
     <form id="guestbook-form" class="message-form"><input id="guestbook-input" aria-label="방명록 입력" placeholder="방명록에 한 줄 남기기" maxlength="180" required><button type="submit">남기기</button></form>
     <div class="dialog-actions"><button type="button" data-close="guestbook-dialog">닫기</button></div>

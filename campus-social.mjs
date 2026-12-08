@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import './campus-data.js';
 import { readState, updateState } from './campus-store.mjs';
 
-const {places,profile,text,nearby}=globalThis.CAMPUS_DATA;
+const {places,profile,text,nearby,nearGuestbook}=globalThis.CAMPUS_DATA;
 const day=24*60*60*1000;
 
 export function createSocial(peers,send) {
@@ -60,7 +60,12 @@ export function createSocial(peers,send) {
       return;
     }
 
-    if(message.type==='book'&&rate(session,'book',2500)) {
+    if(message.type==='book') {
+      if(!nearGuestbook(peer.x,peer.z)) {
+        if(rate(session,'book-location',700))notify(socket,'영근터 방명록 표지판 가까이에서 글을 남겨 주세요.');
+        return;
+      }
+      if(!rate(session,'book',2500))return;
       const body=text(message.text,180);
       if(!body)return;
       const entry={id:randomUUID(),name:peer.name,text:body,at:Date.now()};

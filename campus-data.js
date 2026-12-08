@@ -30,6 +30,10 @@ globalThis.CAMPUS_DATA = (() => {
   };
   const designs = { solid:'단색', tabby:'줄무늬', patches:'얼룩', tuxedo:'턱시도' };
   const defaults = {name:'덕냥이',color:'apricot',design:'tabby'};
+  const guestbook = { placeId:9, x:5, z:11, radius:2.5 };
+  function nearGuestbook(x,z) {
+    return Math.hypot(x-guestbook.x,z-guestbook.z)<=guestbook.radius;
+  }
   function text(value,limit) {
     return typeof value==='string' ? [...value.normalize('NFC').replace(/[\p{Cc}\p{Cf}]/gu,' ').replace(/\s+/g,' ').trim()].slice(0,limit).join('') : '';
   }
@@ -54,5 +58,5 @@ globalThis.CAMPUS_DATA = (() => {
     }
     return closest;
   }
-  return {places,bounds,colors,designs,defaults,text,profile,nearby};
+  return {places,bounds,colors,designs,defaults,text,profile,nearby,guestbook,nearGuestbook};
 })();
