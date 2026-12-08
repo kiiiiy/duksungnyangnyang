@@ -3,8 +3,8 @@
   const stage=document.querySelector('#stage');
   const status=document.querySelector('#status');
   const presence=document.querySelector('#presence');
-  const toggle=document.querySelector('#view-toggle');
-  const perspectiveToggle=document.querySelector('#perspective-toggle');
+  const viewButtons=document.querySelectorAll('[data-view]');
+  const cameraHint=document.querySelector('#camera-hint');
   const list=document.querySelector('#locations');
   const onlinePlayers=document.querySelector('#online-players');
   const playerList=document.querySelector('#player-list');
@@ -171,11 +171,10 @@
     zoom=1;
     stage.classList.toggle('overview',mode==='map');
     stage.classList.toggle('look-view',mode==='player'||mode==='first');
-    perspectiveToggle.textContent=mode==='first'?'3인칭':'1인칭';
-    perspectiveToggle.setAttribute('aria-pressed',String(mode==='first'));
-    toggle.textContent=mode==='map'?'내 덕냥이 보기':'캠퍼스 전체 보기';
-    toggle.setAttribute('aria-pressed',String(mode==='map'));
-    toggle.title=mode==='map'?'캐릭터 추적':'전체 지도';
+    for(const button of viewButtons)button.setAttribute('aria-pressed',String(button.dataset.view===mode));
+    cameraHint.textContent=mode==='first'?'덕냥이 눈높이 · 드래그해서 둘러보기'
+      : mode==='player'?'내 덕냥이 따라가기 · 드래그해서 둘러보기'
+      : mode==='map'?'캠퍼스 전체를 위에서 보기':'선택한 위치 보기';
     for(const [p,button] of directory) button.setAttribute('aria-pressed',String(p===place));
     for(const p of peers.values()) p.button.setAttribute('aria-pressed',String(mode==='peer'&&p.pose.id===place));
   }
@@ -208,7 +207,7 @@
   const localProfile=social.profile();
   player=makeAvatar(localProfile);
   me.textContent=localProfile.name+' · 나';
-  toggle.addEventListener('click',()=>view(mode==='map'?'player':'map'));
+  for(const button of viewButtons)button.addEventListener('click',()=>view(button.dataset.view));
   stage.addEventListener('wheel',event=>{
     event.preventDefault();
     zoom=THREE.MathUtils.clamp(zoom+event.deltaY*0.001,0.60,1.55);
@@ -267,7 +266,6 @@
   function switchPerspective() {
     view(mode==='first'?'player':'first');
   }
-  perspectiveToggle.addEventListener('click',switchPerspective);
   function stopLooking() {
     const previous=look;
     look=null;

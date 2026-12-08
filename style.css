@@ -38,6 +38,10 @@ nav button span,.map-pin{background:#2b5544;color:white;font:700 .64rem system-u
 .toolbar button,.keys,#status{pointer-events:auto;border:1px solid #d0daca;background:#fffdf3;color:var(--ink);border-radius:9px;padding:7px 9px;font-size:.75rem}
 .toolbar button{font-weight:700}
 .toolbar button:hover{background:#edf3e7}
+.camera-controls{display:flex;gap:3px;pointer-events:auto}
+.camera-controls button{white-space:nowrap}
+.camera-controls button[aria-pressed=true]{background:#2f5744;border-color:#2f5744;color:#fffdf2;font-weight:700}
+#camera-hint{flex-basis:100%;width:max-content;color:#244536;font-size:.70rem;font-weight:700;text-shadow:0 1px 2px #fff,0 0 3px #fff}
 .photo-controls{position:absolute;top:11px;right:11px;display:flex;gap:5px;z-index:4}
 .photo-controls button{border:1px solid #bed3bd;background:#e9f3e6;color:#254a34;border-radius:9px;padding:7px 9px;font-size:.75rem;font-weight:700}
 .photo-controls #capture{background:#2f5744;color:#fffdf2;border-color:#355842}
@@ -64,6 +68,7 @@ kbd{font:700 .72rem system-ui,sans-serif}
 #guestbook-open:hover{background:#f0e3c4}
 #eat-tuna,#use-litter{background:#fff0d5;border-color:#dbc498;color:#68492f}
 #chat-panel{position:absolute;top:51px;left:11px;z-index:3;width:min(250px,68%);background:#fffdf3ed;border:1px solid #cbdacd;border-radius:10px;padding:7px;box-shadow:0 2px 8px #24352925}
+.toolbar+.photo-controls~#chat-panel{top:72px}
 #chat-log,#guestbook-log{overflow:auto;overflow-wrap:anywhere}
 #chat-log{max-height:100px;min-height:12px}
 #chat-log p,#guestbook-log p{margin:0 0 5px;font-size:.75rem;line-height:1.45}
@@ -119,3 +124,4 @@ canvas#profile-preview{width:110px;height:110px;justify-self:center;background:#
   .pose-choice{grid-template-columns:1fr}.pose-choice select{display:none}
 }
 @media(max-width:510px){.toolbar{gap:4px;right:94px}.toolbar button,.photo-controls button{padding:6px;font-size:.70rem}}
+@media(max-width:360px){.toolbar+.photo-controls~#chat-panel{top:94px}}

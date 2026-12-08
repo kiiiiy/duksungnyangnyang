@@ -35,7 +35,7 @@ globalThis.CAMPUS_DATA = (() => {
     [-14.5,21],[-18.5,20.6],[-23,19],[-29,19],[-35,16],[-39,-2.5],[-22,-2],
     [-17,-14],[-9,12],[5,13.4],[16,18],[30,15],[34,-18],[46,-22]
   ].map(([x,z],i)=>({id:i+1,x,z}));
-  const litter = {x:-20.5,z:21.45,radius:1.9,meals:5,dropMs:1350};
+  const litter = {x:-20.5,z:21.45,radius:1.9,meals:5,dropMs:1350,visibleMs:5000};
   const tunaRespawnMs=5000;
   const careDurations={eat:820,litter:2300};
   function nearGuestbook(x,z) {

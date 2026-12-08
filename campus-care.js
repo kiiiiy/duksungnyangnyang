@@ -187,7 +187,7 @@ const CAMPUS_CARE=(()=>{
         const candidate=Math.hypot(x-spot.x,z-spot.z);
         if(candidate<distance){distance=candidate;selected=spot;}
       }
-      mess.visible=world.pileAt!==null&&world.pileAt<=now;
+      mess.visible=world.pileAt!==null&&world.pileAt<=now&&now<world.pileAt+litter.visibleMs;
       if(mess.visible)mess.scale.setScalar(Math.min(1,(now-world.pileAt)/210+.18));
       nearTray=Math.hypot(x-litter.x,z-litter.z)<=litter.radius;
       controlsBlocked=busy||now<pendingUntil;

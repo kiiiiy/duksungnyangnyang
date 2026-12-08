@@ -21,7 +21,7 @@ export function createCampusFood(sessions,send) {
     send(socket,{
       type:'food-state',meals:meals(token),
       cooldowns:[...takenUntil].filter(([,until])=>until>now).map(([id,until])=>[id,until-now]),
-      pileIn:pileAt===null?null:Math.max(0,pileAt-now)
+      pileIn:pileAt===null||now>=pileAt+litter.visibleMs?null:pileAt-now
     });
   }
   function notice(socket,message) {
