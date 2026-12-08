@@ -55,6 +55,11 @@ if(data===null) {
     await save(data);
   }
 }
+// Keep the existing world and personal progress when upgrading a single-room save.
+data.rooms ??= [{id:1,expires:Date.now()+86400000,book:data.book??[],marks:data.marks??[]}];
+data.nextRoom ??= Math.max(0,...data.rooms.map(room=>room.id))+1;
+delete data.book;
+delete data.marks;
 let pending=Promise.resolve();
 
 export function readState(){

@@ -14,6 +14,10 @@ function connectCampus(onSnapshot,onStatus,readPose,onWelcome,onSocial,registrat
   let stopped=false;
   let id;
   let supportsSocial=false;
+  let roomId;
+  const page=new URL(location.href);
+  const requestedRoom=Number(page.searchParams.get('room'));
+  if(Number.isSafeInteger(requestedRoom)&&requestedRoom>0)roomId=requestedRoom;
   function send(message) {
     if(!supportsSocial||socket?.readyState!==WebSocket.OPEN||socket.bufferedAmount>=16384)return false;
     socket.send(JSON.stringify(message));
@@ -22,7 +26,11 @@ function connectCampus(onSnapshot,onStatus,readPose,onWelcome,onSocial,registrat
   function start() {
     if (stopped) return;
     onStatus(attempts ? '다시 연결 중' : '서버 연결 중');
-    try { socket=new WebSocket(endpoint); }
+    try {
+      const target=new URL(endpoint);
+      if(roomId)target.searchParams.set('room',String(roomId));
+      socket=new WebSocket(target);
+    }
     catch { onStatus('서버 주소 확인 필요'); return; }
     const connectionTimeout=setTimeout(()=>socket.close(),15000);
     socket.onopen=()=> {
@@ -39,6 +47,11 @@ function connectCampus(onSnapshot,onStatus,readPose,onWelcome,onSocial,registrat
       if (data.type==='welcome') {
         id=data.id;
         attempts=0;
+        if(Number.isSafeInteger(data.roomId)&&data.roomId>0) {
+          roomId=data.roomId;
+          page.searchParams.set('room',String(roomId));
+          history.replaceState(history.state,'',page);
+        }
         // The client can also join a server that has not been upgraded yet.
         const offset=parseInt(id.slice(0,8),16)/0x100000000;
         onWelcome(data.spawn??{x:-16+8*offset,z:21});
@@ -48,7 +61,7 @@ function connectCampus(onSnapshot,onStatus,readPose,onWelcome,onSocial,registrat
       }
       if (data.type==='snapshot' && id && Array.isArray(data.players)) {
         onSnapshot(data.players.filter(p=>p.id!==id));
-        onStatus('온라인 ' + data.players.length + '명');
+        onStatus(roomId?roomId+'번 방 · '+data.players.length+'/30명':'온라인 '+data.players.length+'명');
       } else if(id&&supportsSocial&&data.type!=='welcome')onSocial(data,id);
     };
     socket.onclose=()=>{

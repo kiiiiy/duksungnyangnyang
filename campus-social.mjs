@@ -6,18 +6,19 @@ import { createCampusFood } from './campus-food.mjs';
 const {places,profile,text,nearby,nearGuestbook}=globalThis.CAMPUS_DATA;
 const day=24*60*60*1000;
 
-export function createSocial(peers,send) {
+export function createSocial(peers,send,roomId=1) {
   const chat=[];
   const sessions=new Map();
   const food=createCampusFood(sessions,send);
   let nextExpiry=Infinity;
+  const world=state=>state.rooms.find(room=>room.id===roomId);
 
   function broadcast(payload) {
     for(const socket of sessions.keys())send(socket,payload);
   }
   function marks() {
     const now=Date.now();
-    const active=readState().marks.filter(mark=>mark.expires>now);
+    const active=(world(readState())?.marks??[]).filter(mark=>mark.expires>now);
     nextExpiry=active.reduce((min,mark)=>Math.min(min,mark.expires),Infinity);
     return active;
   }
@@ -42,7 +43,7 @@ export function createSocial(peers,send) {
       if(typeof message.token!=='string'||!/^[a-f\d]{32}$/.test(message.token)||session.token)return;
       session.token=message.token;
       Object.assign(peer,profile(message.profile));
-      send(socket,{type:'social',chat,book:readState().book,marks:publicMarks(marks())});
+      send(socket,{type:'social',chat,book:world(readState())?.book??[],marks:publicMarks(marks())});
       progress(socket,session.token);
       food.show(socket,session.token);
       return;
@@ -76,7 +77,7 @@ export function createSocial(peers,send) {
       const body=text(message.text,180);
       if(!body)return;
       const entry={id:randomUUID(),name:peer.name,text:body,at:Date.now()};
-      await updateState(state=>{state.book=[...state.book,entry].slice(-100);});
+      await updateState(state=>{const room=world(state);room.book=[...room.book,entry].slice(-100);});
       broadcast({type:'book',entry});
       notify(socket,'방명록을 남겼어요.');
       return;
@@ -105,9 +106,10 @@ export function createSocial(peers,send) {
       const now=Date.now();
       const mark={id:randomUUID(),x:peer.x,z:peer.z,expires:now+day,profile:profile(peer),owner:session.token};
       const placed=await updateState(state=>{
-        state.marks=state.marks.filter(item=>item.expires>now);
-        if(state.marks.length>=160||state.marks.filter(item=>item.owner===session.token).length>=12)return false;
-        state.marks.push(mark);
+        const room=world(state);
+        room.marks=room.marks.filter(item=>item.expires>now);
+        if(room.marks.length>=160||room.marks.filter(item=>item.owner===session.token).length>=12)return false;
+        room.marks.push(mark);
         return true;
       });
       if(!placed){notify(socket,'활성 도장 한도에 도달했어요. 기존 도장이 사라진 뒤 다시 찍을 수 있어요.');return;}
@@ -145,5 +147,5 @@ export function createSocial(peers,send) {
     if(Date.now()>=nextExpiry)broadcast({type:'marks',marks:publicMarks(marks())});
   },30000);
   ticker.unref();
-  return {connect,disconnect,handle};
+  return {connect,disconnect,handle,dispose:()=>clearInterval(ticker)};
 }

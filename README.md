@@ -49,7 +49,7 @@ Windows의 Microsoft Edge 헤드리스에서 로컬 서버에 두 창을 연결�
 4. GitHub Actions에서 **Deploy campus to GitHub Pages**를 실행한다. GitHub Pages 주소를 일반 창과 시크릿 창에서 열어 두 접속자가 서로 보이는지 확인한다.
 5. Render 서비스 주소를 직접 열면 그 주소의 WebSocket에 자동 연결된다.
 
-서버는 단일 캠퍼스 방에서 최대 24개 연결을 받고 100ms마다 접속자 상태를 방송한다. 연결이 끊겼다가 돌아오면 새 익명 접속자로 입장한다. 공개 호스팅의 GitHub Pages 주소와 Render 서비스는 계정에 배포한 뒤 생긴다.
+캠퍼스 방마다 최대 30명이 접속한다. 기존 방이 모두 꽉 차면 서버가 새 방을 만들고, 접속자 위치와 채팅은 같은 방 안에서 공유한다. 주소에 표시된 `?room=번호` 링크로 같은 방에 들어갈 수 있다. 그 방이 가득 찼거나 만료되면 빈 자리가 있는 방으로 배정한다. 방명록과 바닥 도장은 방별로 저장되며, 방은 마지막 접속자가 떠난 후 24시간 보존된다. 바닥 도장은 찍은 시각을 기준으로 24시간 뒤 사라진다. 스탬프 수집과 참치 횟수는 브라우저의 사용자 기록에 연결된다. 서비스 정지나 재배포를 거쳐 방을 보존하려면 앞서 설명한 Redis 또는 지속 디스크를 설정한다. 이 구성은 Render 서버 인스턴스 한 대에서 방을 나눈다.
 
 - [GitHub Pages 사용자 지정 워크플로](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages)
 - [Render WebSocket 문서](https://render.com/docs/websocket)
