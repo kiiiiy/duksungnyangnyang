@@ -58,6 +58,7 @@ npm start
 
 ## 기여자
 
+- [kiiiiy](https://github.com/kiiiiy)
 - [HyeInLee95](https://github.com/HyeInLee95)
 
 캠퍼스 참고 자료 · [Map in Duksung](https://www.duksung-map.site/main) · [SMASH DUKSUNG](https://smash-univ.app/SMASH-DUKSUNG/)
