@@ -119,7 +119,6 @@ function createSocialUI(onProfile) {
     profileDialog.close();
   });
   node('profile-open').addEventListener('click',openProfile);
-  if(!saved)openProfile();
 
   for(const button of document.querySelectorAll('[data-close]')) {
     button.addEventListener('click',()=>node(button.dataset.close).close());

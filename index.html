@@ -23,7 +23,10 @@
     <div class="campus-status">
       <span id="meal-count" aria-live="polite">참치 0개 · 목표 5개</span>
       <span id="presence" aria-live="polite">연결 확인 중</span>
-      <button id="shortcut-help" type="button" aria-haspopup="dialog">단축키 안내</button>
+      <div class="help-controls">
+        <button id="shortcut-help" type="button" aria-haspopup="dialog">단축키 안내</button>
+        <button id="welcome-help" type="button" aria-haspopup="dialog" aria-label="게임 소개 다시 보기" title="게임 소개 다시 보기">?</button>
+      </div>
     </div>
   </header>
   <div class="campus-tools" role="group" aria-label="덕냥이 활동">
@@ -85,6 +88,19 @@
     </aside>
   </div>
 </main>
+<dialog id="welcome-dialog" aria-labelledby="welcome-title">
+  <section class="dialog-content">
+    <button class="welcome-close" type="button" data-close="welcome-dialog" aria-label="게임 소개 닫기">×</button>
+    <h2 id="welcome-title">덕성여대를 덕냥이 시점으로 돌아다녀 보세요!</h2>
+    <ul class="welcome-features">
+      <li><strong>캠퍼스 산책</strong> · PC는 WASD나 방향키, 모바일은 오른쪽 아래 조이스틱으로 이동해요. 1인칭으로 바꾸면 덕냥이 눈높이에서 볼 수 있어요.</li>
+      <li><strong>덕냥이와 교류</strong> · 내 덕냥이를 꾸미고 친구와 인사하거나 채팅해요. 영근터에서는 방명록을 남길 수 있어요.</li>
+      <li><strong>수집과 사진</strong> · 캠퍼스 스탬프를 모아 보상 도장을 받고, 참치 5개로 화장실을 이용해요. 모션과 캡처로 사진도 남겨 보세요.</li>
+    </ul>
+    <p class="welcome-tip">오른쪽 위 <strong>단축키 안내</strong>에서 조작법을, 옆의 <strong>?</strong>에서 이 소개를 다시 볼 수 있어요.</p>
+    <div class="dialog-actions"><button type="button" data-close="welcome-dialog" autofocus>산책 시작</button></div>
+  </section>
+</dialog>
 <dialog id="shortcut-dialog" aria-labelledby="shortcut-title">
   <section class="dialog-content">
     <h2 id="shortcut-title">단축키 안내</h2>

@@ -361,6 +361,13 @@
     clearMovement();
     if(!help.open)help.showModal();
   });
+  const welcome=document.querySelector('#welcome-dialog');
+  function openWelcome() {
+    clearMovement();
+    if(!welcome.open)welcome.showModal();
+  }
+  document.querySelector('#welcome-help').addEventListener('click',openWelcome);
+  openWelcome();
   addEventListener('keydown',event=>{
     if(event.target instanceof Element&&event.target.closest('input,textarea,select,[contenteditable],dialog'))return;
     if(document.querySelector('dialog[open]'))return;
