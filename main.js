@@ -190,6 +190,52 @@
   view('map');
 
   const keys=new Set();
+  const joystick=document.querySelector('#joystick');
+  const thumb=joystick.querySelector('.joystick-thumb');
+  const stick={id:null,x:0,z:0};
+  const horizontalAngle=Math.atan2(direction.x,direction.z);
+  const axisCos=Math.cos(horizontalAngle);
+  const axisSin=Math.sin(horizontalAngle);
+  function resetStick() {
+    const id=stick.id;
+    stick.id=null;
+    stick.x=stick.z=0;
+    thumb.style.removeProperty('--stick-x');
+    thumb.style.removeProperty('--stick-y');
+    joystick.removeAttribute('data-active');
+    if(id!==null&&joystick.hasPointerCapture(id))joystick.releasePointerCapture(id);
+  }
+  function moveStick(event) {
+    const rect=joystick.getBoundingClientRect();
+    const radius=rect.width*0.28;
+    if(!radius)return;
+    const x=event.clientX-rect.left-rect.width/2;
+    const y=event.clientY-rect.top-rect.height/2;
+    const length=Math.hypot(x,y);
+    const thumbScale=Math.min(1,radius/(length||1));
+    thumb.style.setProperty('--stick-x',x*thumbScale+'px');
+    thumb.style.setProperty('--stick-y',y*thumbScale+'px');
+    const strength=length>6?Math.min(1,(length-6)/Math.max(1,radius-6))/length:0;
+    stick.x=(x*axisCos+y*axisSin)*strength;
+    stick.z=(y*axisCos-x*axisSin)*strength;
+    if(strength&&mode!=='player')view('player');
+  }
+  joystick.addEventListener('pointerdown',event=>{
+    if(stick.id!==null||event.button!==0||document.querySelector('dialog[open]'))return;
+    event.preventDefault();
+    stick.id=event.pointerId;
+    joystick.setPointerCapture(stick.id);
+    joystick.setAttribute('data-active','');
+    moveStick(event);
+  });
+  joystick.addEventListener('pointermove',event=>{if(event.pointerId===stick.id)moveStick(event);});
+  for(const type of ['pointerup','pointercancel','lostpointercapture']) {
+    joystick.addEventListener(type,event=>{if(event.pointerId===stick.id)resetStick();});
+  }
+  function clearMovement() {
+    keys.clear();
+    resetStick();
+  }
   const controls=new Set(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyA','KeyD','KeyW','KeyS']);
   addEventListener('keydown',event=>{
     if(event.target instanceof Element&&event.target.closest('input,textarea,select,[contenteditable],dialog'))return;
@@ -202,9 +248,9 @@
     keys.add(event.code);
   });
   addEventListener('keyup',event=>keys.delete(event.code));
-  addEventListener('blur',()=>keys.clear());
-  addEventListener('focusin',event=>{if(event.target instanceof Element&&event.target.closest('input,textarea,select,dialog'))keys.clear();});
-  document.addEventListener('visibilitychange',()=>{if(document.hidden)keys.clear();});
+  addEventListener('blur',clearMovement);
+  addEventListener('focusin',event=>{if(event.target instanceof Element&&event.target.closest('input,textarea,select,dialog'))clearMovement();});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)clearMovement();});
   const held=(a,b)=>Number(keys.has(a)||keys.has(b));
 
   function placeMarker(node,x,y,z,visible=true) {
@@ -361,7 +407,8 @@
     if(currentGreeting&&state.elapsed===null) {
       state.yaw=currentGreeting.yaw;
       state.moving=false;
-    } else WALK.step(state,held('ArrowRight','KeyD')-held('ArrowLeft','KeyA'),held('ArrowDown','KeyS')-held('ArrowUp','KeyW'),dt);
+    } else WALK.step(state,held('ArrowRight','KeyD')-held('ArrowLeft','KeyA')+stick.x,
+      held('ArrowDown','KeyS')-held('ArrowUp','KeyW')+stick.z,dt);
     if(state.moving)stride+=dt*18;
     player.root.position.set(state.x,0.038,state.z);
     player.root.rotation.y=state.yaw;

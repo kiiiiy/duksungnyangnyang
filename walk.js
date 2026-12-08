@@ -37,8 +37,9 @@ const WALK = (() => {
     if (length) {
       const oldX = state.x;
       const oldZ = state.z;
-      let x = oldX + inputX / length * dt * speed;
-      let z = oldZ + inputZ / length * dt * speed;
+      const distancePerFrame = Math.min(1,length) * dt * speed;
+      let x = oldX + inputX / length * distancePerFrame;
+      let z = oldZ + inputZ / length * distancePerFrame;
       if (!CAMPUS.open(x, oldZ)) x = oldX;
       if (!CAMPUS.open(x, z)) z = oldZ;
       const dx = x - state.npcX;
