@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import './campus-data.js';
 import { readState, updateState } from './campus-store.mjs';
+import { createCampusFood } from './campus-food.mjs';
 
 const {places,profile,text,nearby,nearGuestbook}=globalThis.CAMPUS_DATA;
 const day=24*60*60*1000;
@@ -8,6 +9,7 @@ const day=24*60*60*1000;
 export function createSocial(peers,send) {
   const chat=[];
   const sessions=new Map();
+  const food=createCampusFood(sessions,send);
   let nextExpiry=Infinity;
 
   function broadcast(payload) {
@@ -42,9 +44,14 @@ export function createSocial(peers,send) {
       Object.assign(peer,profile(message.profile));
       send(socket,{type:'social',chat,book:readState().book,marks:publicMarks(marks())});
       progress(socket,session.token);
+      food.show(socket,session.token);
       return;
     }
     if(!session.token)return;
+    if(message.type==='eat-tuna'||message.type==='use-litter') {
+      await food.handle(socket,peer,session,message);
+      return;
+    }
     if(message.type==='profile'&&rate(session,'profile',400)) {
       Object.assign(peer,profile(message.profile));
       return;
@@ -116,7 +123,7 @@ export function createSocial(peers,send) {
       const friendSession=sessions.get(target);
       const distance=Math.hypot(peer.x-friend.x,peer.z-friend.z);
       const now=Date.now();
-      if(distance>3.0||peer.emote||friend.emote||session.greetUntil>now||friendSession.greetUntil>now) {
+      if(distance>3.0||peer.emote||friend.emote||session.careUntil>now||friendSession.careUntil>now||session.greetUntil>now||friendSession.greetUntil>now) {
         notify(socket,'가까이 있는 덕냥이에게 잠시 뒤 다시 인사해 보세요.');
         return;
       }
@@ -129,7 +136,7 @@ export function createSocial(peers,send) {
     return active.map(({owner,...mark})=>mark);
   }
   function connect(socket) {
-    sessions.set(socket,{times:new Map(),token:null,greetUntil:0});
+    sessions.set(socket,{times:new Map(),token:null,greetUntil:0,careUntil:0,carePending:false});
   }
   function disconnect(socket) {
     sessions.delete(socket);

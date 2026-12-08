@@ -6,6 +6,10 @@ header{display:flex;align-items:end;justify-content:space-between;gap:10px;margi
 .eyebrow{font-size:.76rem;font-weight:700;color:#496957}
 h1{font-size:clamp(1.6rem,4.1vw,2.9rem);letter-spacing:-.075em;margin:4px 0 0;line-height:1.12}
 #presence{background:#e5ede0;border:1px solid #cbdacd;color:#264533;border-radius:18px;padding:7px 11px;font-size:.75rem;white-space:nowrap}
+.campus-status{display:flex;align-items:flex-end;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+#meal-count{background:#ffefd2;border:1px solid #dfc595;color:#644127;border-radius:18px;padding:7px 11px;font-size:.75rem;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+#meal-count[data-unlocked]{background:#e5f0e1;border-color:#bed4ba;color:#2e583b}
+@media(max-width:510px){.campus-status{flex-direction:column;gap:3px}.campus-status #meal-count,.campus-status #presence{padding:5px 7px;font-size:.66rem}}
 .layout{display:grid;grid-template-columns:minmax(0,1fr) 238px;gap:14px}
 #viewport,aside{height:clamp(480px,79vh,880px);border:1px solid var(--line);border-radius:16px;overflow:hidden}
 #viewport{position:relative;background:#dde9df;isolation:isolate}
@@ -30,10 +34,15 @@ nav button span,.map-pin{background:#2b5544;color:white;font:700 .64rem system-u
 .me{background:#8e4c31}.npc{background:#465680}.remote{background:#4d5f42}
 .overview .player-pin{width:11px;height:11px;border:2px solid #fffdf3;padding:0;font-size:0;z-index:2}
 .overview .remote{background:#176d62}
-.toolbar{position:absolute;top:11px;left:11px;display:flex;align-items:start;gap:7px;flex-wrap:wrap;right:10px;pointer-events:none}
+.toolbar{position:absolute;top:11px;left:11px;display:flex;align-items:start;gap:7px;flex-wrap:wrap;right:116px;pointer-events:none}
 .toolbar button,.keys,#status{pointer-events:auto;border:1px solid #d0daca;background:#fffdf3;color:var(--ink);border-radius:9px;padding:7px 9px;font-size:.75rem}
 .toolbar button{font-weight:700}
 .toolbar button:hover{background:#edf3e7}
+.photo-controls{position:absolute;top:11px;right:11px;display:flex;gap:5px;z-index:4}
+.photo-controls button{border:1px solid #bed3bd;background:#e9f3e6;color:#254a34;border-radius:9px;padding:7px 9px;font-size:.75rem;font-weight:700}
+.photo-controls #capture{background:#2f5744;color:#fffdf2;border-color:#355842}
+#stage.look-view{touch-action:none;cursor:grab}
+#stage[data-looking]{cursor:grabbing}
 kbd{font:700 .72rem system-ui,sans-serif}
 #status{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);width:max-content;max-width:95%;text-align:center}
 @media(max-width:800px){.layout{grid-template-columns:1fr}aside{height:auto}nav{max-height:190px;display:grid;grid-template-columns:1fr 1fr}#viewport{height:clamp(390px,66vh,630px)}}
@@ -53,6 +62,7 @@ kbd{font:700 .72rem system-ui,sans-serif}
 .actions button:hover,.message-form button:hover,.dialog-actions button:hover{background:#d8e8d7}
 #guestbook-open{background:#f8efda;border-color:#d9c7a5;color:#654e38}
 #guestbook-open:hover{background:#f0e3c4}
+#eat-tuna,#use-litter{background:#fff0d5;border-color:#dbc498;color:#68492f}
 #chat-panel{position:absolute;top:51px;left:11px;z-index:3;width:min(250px,68%);background:#fffdf3ed;border:1px solid #cbdacd;border-radius:10px;padding:7px;box-shadow:0 2px 8px #24352925}
 #chat-log,#guestbook-log{overflow:auto;overflow-wrap:anywhere}
 #chat-log{max-height:100px;min-height:12px}
@@ -88,6 +98,8 @@ canvas#profile-preview{width:110px;height:110px;justify-self:center;background:#
 #pose-menu{position:absolute;top:50px;right:12px;z-index:6;display:grid;gap:5px;min-width:139px;padding:7px;border:1px solid #cbd7c9;border-radius:11px;background:#fffdf3f2;box-shadow:0 4px 14px #24352925}
 #pose-menu button{border:1px solid #d1dbcd;border-radius:7px;background:#edf3e8;color:var(--green);padding:7px 9px;font-size:.79rem;font-weight:700;text-align:left}
 #pose-menu button:hover{background:#dcebd9}
+.pose-choice{display:grid;grid-template-columns:1fr auto;gap:5px}
+.pose-choice select{border:1px solid #cbd7c9;border-radius:7px;background:#fffdfa;color:var(--green);font:700 .79rem system-ui;padding:3px 4px}
 #pose-menu[hidden],#last-photo[hidden],#photo-flash[hidden]{display:none}
 #photo-flash{position:absolute;inset:0;background:#fff7cb60;pointer-events:none;z-index:5;animation:photo-shutter 140ms ease-out both}
 @keyframes photo-shutter{from{opacity:.76}to{opacity:0}}
@@ -104,4 +116,6 @@ canvas#profile-preview{width:110px;height:110px;justify-self:center;background:#
   #joystick[data-active] .joystick-thumb{background:#fff9ead9}
   .actions{bottom:59px;left:12px;right:calc(var(--joystick-size) + 22px);width:auto;max-width:none;transform:none;justify-content:flex-start}
   #social-notice{bottom:calc(var(--joystick-size) + 63px)}
+  .pose-choice{grid-template-columns:1fr}.pose-choice select{display:none}
 }
+@media(max-width:510px){.toolbar{gap:4px;right:94px}.toolbar button,.photo-controls button{padding:6px;font-size:.70rem}}

@@ -31,6 +31,13 @@ globalThis.CAMPUS_DATA = (() => {
   const designs = { solid:'단색', tabby:'줄무늬', patches:'얼룩', tuxedo:'턱시도' };
   const defaults = {name:'덕냥이',color:'apricot',design:'tabby'};
   const guestbook = { placeId:9, x:5, z:11, radius:2.5 };
+  const tuna = [
+    [-14.5,21],[-18.5,20.6],[-23,19],[-29,19],[-35,16],[-39,-2.5],[-22,-2],
+    [-17,-14],[-9,12],[5,13.4],[16,18],[30,15],[34,-18],[46,-22]
+  ].map(([x,z],i)=>({id:i+1,x,z}));
+  const litter = {x:-20.5,z:21.45,radius:1.9,meals:5,dropMs:1350};
+  const tunaRespawnMs=5000;
+  const careDurations={eat:820,litter:2300};
   function nearGuestbook(x,z) {
     return Math.hypot(x-guestbook.x,z-guestbook.z)<=guestbook.radius;
   }
@@ -58,5 +65,6 @@ globalThis.CAMPUS_DATA = (() => {
     }
     return closest;
   }
-  return {places,bounds,colors,designs,defaults,text,profile,nearby,guestbook,nearGuestbook};
+  return {places,bounds,colors,designs,defaults,text,profile,nearby,guestbook,nearGuestbook,
+    tuna,litter,tunaRespawnMs,careDurations};
 })();

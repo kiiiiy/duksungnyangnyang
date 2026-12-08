@@ -13,13 +13,17 @@
 <script defer src="online.js"></script>
 <script defer src="social-ui.js"></script>
 <script defer src="campus-photos.js"></script>
+<script defer src="campus-care.js"></script>
 <script defer src="main.js"></script>
 </head>
 <body>
 <main class="app">
   <header>
     <div><div class="eyebrow">덕성여자대학교 · 쌍문캠퍼스</div><h1>덕냥이의 덕성여대</h1></div>
-    <span id="presence" aria-live="polite">연결 확인 중</span>
+    <div class="campus-status">
+      <span id="meal-count" aria-live="polite">참치 0개 · 목표 5개</span>
+      <span id="presence" aria-live="polite">연결 확인 중</span>
+    </div>
   </header>
   <div class="campus-tools" role="group" aria-label="덕냥이 활동">
     <button id="profile-open" type="button" aria-haspopup="dialog">덕냥이 꾸미기</button>
@@ -34,13 +38,16 @@
       <div class="toolbar">
         <button id="view-toggle" type="button">내 덕냥이 보기</button>
         <button id="chat-toggle" type="button" aria-controls="chat-panel" aria-expanded="true">채팅</button>
+        <button id="perspective-toggle" type="button" title="시점 전환 · V">1인칭</button>
+        <span class="keys"><kbd>WASD</kbd> 이동 · 드래그 시점 · <kbd>V</kbd> 전환</span>
+      </div>
+      <div class="photo-controls">
         <button id="pose-toggle" type="button" aria-controls="pose-menu" aria-expanded="false">모션</button>
-        <button id="capture" type="button" aria-haspopup="dialog">캡처</button>
-        <span class="keys"><kbd>WASD</kbd> <kbd>↑↓←→</kbd> 이동 · 휠 확대</span>
+        <button id="capture" type="button" aria-haspopup="dialog" title="화면 캡처 · C">캡처</button>
       </div>
       <div id="pose-menu" aria-label="사진 모션" hidden>
-        <button type="button" data-pose="loaf">식빵 굽기</button>
-        <button type="button" data-pose="roll">뒹굴기</button>
+        <div class="pose-choice"><button type="button" data-pose="loaf">식빵 굽기</button><select data-shortcut="loaf" aria-label="식빵 굽기 단축키"></select></div>
+        <div class="pose-choice"><button type="button" data-pose="roll">뒹굴기</button><select data-shortcut="roll" aria-label="뒹굴기 단축키"></select></div>
         <button id="last-photo" type="button" hidden>찍은 사진 보기</button>
       </div>
       <div id="photo-flash" aria-hidden="true" hidden></div>
@@ -49,6 +56,8 @@
         <form id="chat-form" class="message-form"><input id="chat-input" aria-label="채팅 입력" placeholder="메시지 입력" maxlength="120" required><button type="submit">전송</button></form>
       </section>
       <div id="actions" class="actions">
+        <button id="eat-tuna" type="button" hidden>참치 먹기</button>
+        <button id="use-litter" type="button" hidden>화장실 사용하기</button>
         <button id="guestbook-open" type="button" aria-haspopup="dialog" hidden>영근터 방명록 열기</button>
         <button id="collect-button" type="button" hidden>스탬프 받기</button>
         <button id="stamp-button" type="button" hidden>여기에 도장 찍기</button>

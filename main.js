@@ -4,6 +4,7 @@
   const status=document.querySelector('#status');
   const presence=document.querySelector('#presence');
   const toggle=document.querySelector('#view-toggle');
+  const perspectiveToggle=document.querySelector('#perspective-toggle');
   const list=document.querySelector('#locations');
   const onlinePlayers=document.querySelector('#online-players');
   const playerList=document.querySelector('#player-list');
@@ -18,7 +19,9 @@
   stage.prepend(renderer.domElement);
   const scene=new THREE.Scene();
   scene.background=new THREE.Color(0xdde9df);
-  const camera=new THREE.OrthographicCamera(-1,1,1,-1,0.1,350);
+  const overheadCamera=new THREE.OrthographicCamera(-1,1,1,-1,0.1,350);
+  const eyeCamera=new THREE.PerspectiveCamera(67,1,0.06,160);
+  let camera=overheadCamera;
   const sun=new THREE.DirectionalLight(0xffe8c1,2.15);
   sun.position.set(-43,80,34);
   sun.castShadow=true;
@@ -123,6 +126,13 @@
   const target=new THREE.Vector3(3,0,-7);
   const targetGoal=new THREE.Vector3();
   const direction=new THREE.Vector3(0.30,0.94,1.04).normalize().multiplyScalar(130);
+  const defaultOrbit=Math.atan2(direction.x,direction.z);
+  const defaultElevation=Math.asin(direction.y/direction.length());
+  const eyeLook=new THREE.Vector3();
+  let orbitYaw=defaultOrbit;
+  let orbitPitch=defaultElevation;
+  let firstYaw=state.yaw;
+  let firstPitch=-0.11;
   const labels=new Map();
   const directory=new Map();
   const peers=new Map();
@@ -132,6 +142,7 @@
   const projection=new THREE.Vector3();
   const stampGeometry=new THREE.PlaneGeometry(2.2,2.2);
   const photographers=CAMPUS_PHOTOS.createPhotographers(scene,part,ball,cube);
+  const care=CAMPUS_CARE.create(scene,part,ball,cube);
   const capture=CAMPUS_PHOTOS.setupCapture(()=>{
     renderer.render(scene,camera);
     return renderer.domElement;
@@ -151,10 +162,17 @@
     renderer.setSize(width,height,false);
   }
   function view(next,place=null) {
+    if(next==='first'&&mode!=='first') {
+      firstYaw=state.yaw;
+      firstPitch=-0.11;
+    }
     mode=next;
     selected=place;
     zoom=1;
     stage.classList.toggle('overview',mode==='map');
+    stage.classList.toggle('look-view',mode==='player'||mode==='first');
+    perspectiveToggle.textContent=mode==='first'?'3인칭':'1인칭';
+    perspectiveToggle.setAttribute('aria-pressed',String(mode==='first'));
     toggle.textContent=mode==='map'?'내 덕냥이 보기':'캠퍼스 전체 보기';
     toggle.setAttribute('aria-pressed',String(mode==='map'));
     toggle.title=mode==='map'?'캐릭터 추적':'전체 지도';
@@ -204,9 +222,7 @@
   const joystick=document.querySelector('#joystick');
   const thumb=joystick.querySelector('.joystick-thumb');
   const stick={id:null,x:0,z:0};
-  const horizontalAngle=Math.atan2(direction.x,direction.z);
-  const axisCos=Math.cos(horizontalAngle);
-  const axisSin=Math.sin(horizontalAngle);
+  let look=null;
   function resetStick() {
     const id=stick.id;
     stick.id=null;
@@ -227,9 +243,9 @@
     thumb.style.setProperty('--stick-x',x*thumbScale+'px');
     thumb.style.setProperty('--stick-y',y*thumbScale+'px');
     const strength=length>6?Math.min(1,(length-6)/Math.max(1,radius-6))/length:0;
-    stick.x=(x*axisCos+y*axisSin)*strength;
-    stick.z=(y*axisCos-x*axisSin)*strength;
-    if(strength&&mode!=='player')view('player');
+    stick.x=x*strength;
+    stick.z=y*strength;
+    if(strength&&mode!=='player'&&mode!=='first')view('player');
   }
   joystick.addEventListener('pointerdown',event=>{
     if(stick.id!==null||event.button!==0||document.querySelector('dialog[open]'))return;
@@ -246,6 +262,38 @@
   function clearMovement() {
     keys.clear();
     resetStick();
+    stopLooking();
+  }
+  function switchPerspective() {
+    view(mode==='first'?'player':'first');
+  }
+  perspectiveToggle.addEventListener('click',switchPerspective);
+  function stopLooking() {
+    const previous=look;
+    look=null;
+    stage.removeAttribute('data-looking');
+    if(previous&&stage.hasPointerCapture(previous.id))stage.releasePointerCapture(previous.id);
+  }
+  stage.addEventListener('pointerdown',event=>{
+    if(look||event.button!==0||(mode!=='player'&&mode!=='first'))return;
+    look={id:event.pointerId,x:event.clientX,y:event.clientY};
+    stage.setPointerCapture(event.pointerId);
+    stage.setAttribute('data-looking','');
+  });
+  stage.addEventListener('pointermove',event=>{
+    if(look?.id!==event.pointerId)return;
+    const dx=event.clientX-look.x,dy=event.clientY-look.y;
+    look.x=event.clientX;look.y=event.clientY;
+    if(mode==='first') {
+      firstYaw-=dx*0.006;
+      firstPitch=THREE.MathUtils.clamp(firstPitch-dy*0.005,-1.10,1.10);
+    } else if(mode==='player') {
+      orbitYaw-=dx*0.006;
+      orbitPitch=THREE.MathUtils.clamp(orbitPitch+dy*0.004,0.36,1.20);
+    }
+  });
+  for(const type of ['pointerup','pointercancel','lostpointercapture']) {
+    stage.addEventListener(type,event=>{if(look?.id===event.pointerId)stopLooking();});
   }
   const controls=new Set(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyA','KeyD','KeyW','KeyS']);
   addEventListener('keydown',event=>{
@@ -253,9 +301,15 @@
     if(document.querySelector('dialog[open]'))return;
     if (event.code==='KeyM' && !event.repeat) view(mode==='map'?'player':'map');
     if (event.code==='KeyE' && !event.repeat) social.greet();
+    if(!event.repeat&&!event.ctrlKey&&!event.metaKey&&!event.altKey) {
+      if(event.code==='KeyV'){switchPerspective();return;}
+      if(event.code==='KeyC'){document.querySelector('#capture').click();return;}
+      const kind=Object.keys(shortcuts).find(key=>shortcuts[key]===event.key);
+      if(kind){beginPose(kind);return;}
+    }
     if (!controls.has(event.code)) return;
     event.preventDefault();
-    if (!keys.size && mode!=='player') view('player');
+    if (!keys.size && mode!=='player'&&mode!=='first') view('player');
     keys.add(event.code);
   });
   addEventListener('keyup',event=>keys.delete(event.code));
@@ -268,22 +322,49 @@
     poseMenu.hidden=!open;
     poseToggle.setAttribute('aria-expanded',String(open));
   }
+  const shortcutKey='duksung.pose-shortcuts.v1';
+  let shortcuts={loaf:'1',roll:'2'};
+  try {
+    const saved=JSON.parse(localStorage.getItem(shortcutKey));
+    if(/^[1-9]$/.test(saved?.loaf)&&/^[1-9]$/.test(saved?.roll)&&saved.loaf!==saved.roll)shortcuts=saved;
+  }catch{}
+  const shortcutSelectors=[...poseMenu.querySelectorAll('[data-shortcut]')];
+  for(const select of shortcutSelectors) {
+    for(let key=1;key<=9;key++) {
+      const option=document.createElement('option');
+      option.value=String(key);
+      option.textContent=String(key);
+      select.append(option);
+    }
+    select.value=shortcuts[select.dataset.shortcut];
+    select.addEventListener('change',()=>{
+      const kind=select.dataset.shortcut;
+      const other=kind==='loaf'?'roll':'loaf';
+      if(shortcuts[other]===select.value)shortcuts[other]=shortcuts[kind];
+      shortcuts[kind]=select.value;
+      for(const item of shortcutSelectors)item.value=shortcuts[item.dataset.shortcut];
+      try{localStorage.setItem(shortcutKey,JSON.stringify(shortcuts));}catch{}
+    });
+  }
   poseToggle.addEventListener('click',()=>showPoseMenu(poseMenu.hidden));
   poseMenu.addEventListener('click',event=>{
     const button=event.target.closest('button');
     if(!button)return;
     showPoseMenu(false);
-    const kind=button.dataset.pose;
+    beginPose(button.dataset.pose);
+  });
+  function beginPose(kind) {
     if(!Object.hasOwn(CAMPUS_PHOTOS.kinds,kind))return;
-    if(photo||state.elapsed!==null||greetings.has(ownId)) {
+    if(photo||state.elapsed!==null||greetings.has(ownId)||care.self(ownId,Date.now())) {
       social.notice('지금 동작이 끝나면 다시 눌러 주세요.');
       return;
     }
     clearMovement();
+    showPoseMenu(false);
     capture.clear();
-    photo={kind,started:Date.now(),shot:false};
+    photo={kind,started:Date.now(),shot:false,restore:mode==='first'?{yaw:firstYaw,pitch:firstPitch}:null};
     view('player');
-  });
+  }
   document.querySelector('#capture').addEventListener('click',()=>showPoseMenu(false));
 
   function placeMarker(node,x,y,z,visible=true) {
@@ -333,6 +414,7 @@
       p.node.remove();
       p.button.remove();
       photographers.remove(id);
+      care.remove(id);
       peers.delete(id);
       if(mode==='peer'&&selected===id)view('player');
     }
@@ -387,6 +469,7 @@
 
   function onSocial(data,id) {
     if(id)ownId=id;
+    care.event(data,ownId);
     if(data.type==='social') {
       social.setReady(true);
       social.history(data.chat,data.book);
@@ -412,7 +495,7 @@
     }
   }
 
-  social.transport(connectCampus(updatePeers,message=>{if(presence.textContent!==message)presence.textContent=message;},
+  const transport=connectCampus(updatePeers,message=>{if(presence.textContent!==message)presence.textContent=message;},
     ()=>({x:state.x,z:state.z,yaw:state.yaw,pitch:state.pitch,moving:state.moving,emote:photo?.kind}),spawn=>{
       if(firstConnection&&state.x===CAMPUS.spawn.x&&state.z===CAMPUS.spawn.z&&
         spawn&&Number.isFinite(spawn.x)&&Number.isFinite(spawn.z)&&CAMPUS.open(spawn.x,spawn.z)) {
@@ -420,7 +503,9 @@
         state.z=spawn.z;
       }
       firstConnection=false;
-    },onSocial,()=>({token:social.token,profile:social.profile()})));
+    },onSocial,()=>({token:social.token,profile:social.profile()}));
+  social.transport(transport);
+  care.connect(transport);
 
   function animate(avatar,pose,stride) {
     CAMPUS_PHOTOS.resetAvatar(avatar);
@@ -439,43 +524,79 @@
     avatar.root.rotation.y=greeting.yaw;
     avatar.head.rotation.x=0.40*Math.sin(2*Math.PI*phase)**2;
   }
+  function walkingInput() {
+    const x=held('ArrowRight','KeyD')-held('ArrowLeft','KeyA');
+    const z=held('ArrowDown','KeyS')-held('ArrowUp','KeyW');
+    if(mode==='first') {
+      const sin=Math.sin(firstYaw),cos=Math.cos(firstYaw);
+      const side=x+stick.x,back=z+stick.z;
+      return {x:-side*cos-back*sin,z:side*sin-back*cos};
+    }
+    const keyboardYaw=orbitYaw-defaultOrbit;
+    return {
+      x:x*Math.cos(keyboardYaw)+z*Math.sin(keyboardYaw)+stick.x*Math.cos(orbitYaw)+stick.z*Math.sin(orbitYaw),
+      z:z*Math.cos(keyboardYaw)-x*Math.sin(keyboardYaw)+stick.z*Math.cos(orbitYaw)-stick.x*Math.sin(orbitYaw)
+    };
+  }
   function frame(now) {
     const dt=lastTime===undefined?0:Math.min((now-lastTime)/1000,0.05);
     lastTime=now;
     const wallTime=Date.now();
-    if(photo&&wallTime-photo.started>=CAMPUS_PHOTOS.duration)photo=undefined;
+    if(photo&&wallTime-photo.started>=CAMPUS_PHOTOS.duration) {
+      const restore=photo.restore;
+      photo=undefined;
+      if(restore&&mode==='player') {
+        view('first');
+        firstYaw=restore.yaw;
+        firstPitch=restore.pitch;
+      }
+    }
     const phase=photo?(wallTime-photo.started)/CAMPUS_PHOTOS.duration:0;
     for(const [id,greeting] of greetings)if(wallTime-greeting.now>=1650)greetings.delete(id);
     const currentGreeting=greetings.get(ownId);
-    if(photo)state.moving=false;
+    const currentCare=care.self(ownId,wallTime);
+    const usingLitter=currentCare?.kind==='litter';
+    if(usingLitter) {
+      const {x,z}=CAMPUS_DATA.litter;
+      Object.assign(state,{x,z,yaw:Math.PI,moving:false});
+    } else if(photo||currentCare)state.moving=false;
     else if(currentGreeting&&state.elapsed===null) {
       state.yaw=currentGreeting.yaw;
       state.moving=false;
-    } else WALK.step(state,held('ArrowRight','KeyD')-held('ArrowLeft','KeyA')+stick.x,
-      held('ArrowDown','KeyS')-held('ArrowUp','KeyW')+stick.z,dt);
+    } else {
+      const input=walkingInput();
+      WALK.step(state,input.x,input.z,dt);
+    }
     if(state.moving)stride+=dt*18;
     player.root.position.set(state.x,0.038,state.z);
     player.root.rotation.y=state.yaw;
     animate(player,state,stride);
+    CAMPUS_CARE.animate(player,currentCare,wallTime);
     let photographer;
     if(photo) {
       CAMPUS_PHOTOS.poseAvatar(player,photo.kind,phase);
       photographer=photographers.place('local',state.x,state.z,photo.kind,phase);
     } else {
       photographers.hide('local');
-      if(state.elapsed===null)applyGreeting(player,currentGreeting,wallTime);
+      if(state.elapsed===null&&!currentCare)applyGreeting(player,currentGreeting,wallTime);
     }
     npc.root.position.set(state.npcX,0.038,state.npcZ);
     npc.root.rotation.y=state.npcYaw;
     npc.head.rotation.x=state.npcPitch;
     const message=photo?(photo.shot?'찰칵! · 모션 메뉴에서 사진 보기':CAMPUS_PHOTOS.kinds[photo.kind]+' · 촬영 중')
+      : usingLitter?'모래 화장실 사용 중'
+      : currentCare?.kind==='eat'?'냠냠, 참치 먹는 중'
       : wallTime<photoHintUntil?'모션 메뉴에서 찍은 사진을 볼 수 있어요'
       : state.elapsed!==null?'두 덕냥이가 그루밍 중이에요'
       : !state.armed?'다시 만나려면 잠시 멀어졌다 돌아오세요'
       : Math.hypot(state.x-state.npcX,state.z-state.npcZ)<12?'정문 앞 NPC 덕냥이에게 다가가 보세요':'캠퍼스를 산책해 보세요';
     if(status.textContent!==message)status.textContent=message;
     const factor=dt===0?1:1-Math.exp(-dt*8);
+    const inFirst=mode==='first'&&!photo&&!usingLitter;
+    camera=inFirst?eyeCamera:overheadCamera;
+    player.root.visible=!inFirst;
     if(photographer)targetGoal.set((state.x+photographer.x)*0.5,0.55,(state.z+photographer.z)*0.5);
+    else if(usingLitter)targetGoal.set(state.x,0.35,state.z);
     else if(mode==='map')targetGoal.set(4,0,-7);
     else if(mode==='place')targetGoal.set(selected.x,0,selected.z);
     else if(mode==='peer') {
@@ -483,18 +604,28 @@
       if(tracked)targetGoal.set(tracked.x,0,tracked.z);
     }
     else targetGoal.set(state.x,0,state.z);
-    target.lerp(targetGoal,factor);
-    camera.position.copy(target).add(direction);
-    camera.lookAt(target);
     const aspect=width/height;
-    photoBlend+=((photo?1:0)-photoBlend)*factor;
-    const ordinaryHeight=(mode==='map'?Math.max(33,53/aspect):Math.max(8,12/aspect))*zoom;
-    const halfHeight=THREE.MathUtils.lerp(ordinaryHeight,Math.max(2.65,3.45/aspect),photoBlend);
-    Object.assign(camera,{left:-halfHeight*aspect,right:halfHeight*aspect,top:halfHeight,bottom:-halfHeight});
+    target.lerp(targetGoal,factor);
+    if(inFirst) {
+      eyeCamera.position.set(state.x,0.82,state.z);
+      eyeLook.set(Math.sin(firstYaw)*Math.cos(firstPitch),Math.sin(firstPitch),Math.cos(firstYaw)*Math.cos(firstPitch));
+      eyeCamera.lookAt(eyeLook.add(eyeCamera.position));
+      eyeCamera.aspect=aspect;
+    } else {
+      const azimuth=mode==='player'?orbitYaw:defaultOrbit;
+      const elevation=mode==='player'?orbitPitch:defaultElevation;
+      direction.set(Math.sin(azimuth)*Math.cos(elevation),Math.sin(elevation),Math.cos(azimuth)*Math.cos(elevation)).multiplyScalar(130);
+      overheadCamera.position.copy(target).add(direction);
+      overheadCamera.lookAt(target);
+      photoBlend+=((photo ? 1 : usingLitter ? 0.62 : 0)-photoBlend)*factor;
+      const ordinaryHeight=(mode==='map'?Math.max(33,53/aspect):Math.max(8,12/aspect))*zoom;
+      const halfHeight=THREE.MathUtils.lerp(ordinaryHeight,Math.max(2.65,3.45/aspect),photoBlend);
+      Object.assign(overheadCamera,{left:-halfHeight*aspect,right:halfHeight*aspect,top:halfHeight,bottom:-halfHeight});
+    }
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
     for(const [p,node] of labels)placeMarker(node,p.x,p.h+1.2,p.z,mode==='map'||selected===p);
-    placeMarker(me,state.x,1.6,state.z);
+    placeMarker(me,state.x,1.6,state.z,!inFirst);
     placeMarker(friend,state.npcX,1.6,state.npcZ,mode!=='map');
     placeMarker(npcBubble,state.npcX,2.45,state.npcZ,mode!=='map');
     let nearest;
@@ -508,13 +639,15 @@
       root.rotation.y+=Math.atan2(Math.sin(angle),Math.cos(angle))*factor;
       if(pose.moving)p.stride+=dt*18;
       animate(avatar,pose,p.stride);
+      const peerCare=care.remote(pose.id,wallTime);
+      CAMPUS_CARE.animate(avatar,peerCare,wallTime);
       const otherPhase=p.photo?(wallTime-p.photo.started)/CAMPUS_PHOTOS.duration:1;
       if(otherPhase<1) {
         CAMPUS_PHOTOS.poseAvatar(avatar,p.photo.kind,otherPhase);
         photographers.place(pose.id,root.position.x,root.position.z,p.photo.kind,otherPhase);
       } else {
         photographers.hide(pose.id);
-        applyGreeting(avatar,greetings.get(pose.id),wallTime);
+        if(!peerCare)applyGreeting(avatar,greetings.get(pose.id),wallTime);
       }
       placeMarker(node,root.position.x,1.7,root.position.z);
       const distance=Math.hypot(state.x-pose.x,state.z-pose.z);
@@ -528,7 +661,7 @@
     }
     if(now>=socialTick) {
       socialTick=now+90;
-      social.actions(state.x,state.z,state.elapsed===null&&!currentGreeting&&!photo?nearest:undefined,CAMPUS.open(state.x,state.z));
+      social.actions(state.x,state.z,state.elapsed===null&&!currentGreeting&&!photo&&!currentCare?nearest:undefined,CAMPUS.open(state.x,state.z));
       for(const [id,stamp] of stamps)if(wallTime>=stamp.expires) {
         stamp.mesh.removeFromParent();
         stamp.mesh.material.map.dispose();
@@ -536,6 +669,7 @@
         stamps.delete(id);
       }
     }
+    care.tick(now,wallTime,state.x,state.z,Boolean(photo||currentGreeting||currentCare||state.elapsed!==null));
     renderer.render(scene,camera);
     if(photo&&!photo.shot&&phase>=CAMPUS_PHOTOS.shutterTime[photo.kind]) {
       photo.shot=true;
