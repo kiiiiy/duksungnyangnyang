@@ -23,6 +23,7 @@
     <div class="campus-status">
       <span id="meal-count" aria-live="polite">참치 0개 · 목표 5개</span>
       <span id="presence" aria-live="polite">연결 확인 중</span>
+      <button id="shortcut-help" type="button" aria-haspopup="dialog">단축키 안내</button>
     </div>
   </header>
   <div class="campus-tools" role="group" aria-label="덕냥이 활동">
@@ -84,6 +85,13 @@
     </aside>
   </div>
 </main>
+<dialog id="shortcut-dialog" aria-labelledby="shortcut-title">
+  <section class="dialog-content">
+    <h2 id="shortcut-title">단축키 안내</h2>
+    <div id="shortcut-list"></div>
+    <div class="dialog-actions"><button type="button" data-close="shortcut-dialog">닫기</button></div>
+  </section>
+</dialog>
 <dialog id="profile-dialog" aria-labelledby="profile-title">
   <form id="profile-form" class="dialog-content">
     <h2 id="profile-title">덕냥이 꾸미기</h2>

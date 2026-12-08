@@ -7,6 +7,16 @@ header{display:flex;align-items:end;justify-content:space-between;gap:10px;margi
 h1{font-size:clamp(1.6rem,4.1vw,2.9rem);letter-spacing:-.075em;margin:4px 0 0;line-height:1.12}
 #presence{background:#e5ede0;border:1px solid #cbdacd;color:#264533;border-radius:18px;padding:7px 11px;font-size:.75rem;white-space:nowrap}
 .campus-status{display:flex;align-items:flex-end;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+#shortcut-help{border:1px solid #bfd0bf;border-radius:9px;background:#fffdf5;color:#294e39;padding:6px 9px;font-size:.74rem;font-weight:700;white-space:nowrap}
+#shortcut-help:hover{background:#e8f1e6}
+#shortcut-dialog{width:570px}
+#shortcut-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px 16px}
+.shortcut-group h3{margin:0 0 5px;color:#315943;font-size:.84rem}
+.shortcut-group dl{margin:0}
+.shortcut-group dl div{display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px;padding:5px 0;border-bottom:1px solid #e9ece2;font-size:.77rem}
+.shortcut-group dd{margin:0;text-align:right}
+.shortcut-group kbd{display:inline-block;background:#edf3e8;padding:2px 5px;border-radius:4px;color:#274c38}
+.shortcut-group small{display:block;color:#596b59;font-size:.68rem}
 #meal-count{background:#ffefd2;border:1px solid #dfc595;color:#644127;border-radius:18px;padding:7px 11px;font-size:.75rem;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
 #meal-count[data-unlocked]{background:#e5f0e1;border-color:#bed4ba;color:#2e583b}
 @media(max-width:510px){.campus-status{flex-direction:column;gap:3px}.campus-status #meal-count,.campus-status #presence{padding:5px 7px;font-size:.66rem}}

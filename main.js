@@ -294,16 +294,88 @@
     stage.addEventListener(type,event=>{if(look?.id===event.pointerId)stopLooking();});
   }
   const controls=new Set(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyA','KeyD','KeyW','KeyS']);
+  const help=document.querySelector('#shortcut-dialog');
+  const shortcutGroups=[
+    ['이동·시점',[
+      [null,'WASD / 방향키','이동'],[null,'드래그','둘러보기','1인칭·3인칭'],
+      [null,'마우스 휠','확대·축소','전체 지도·3인칭'],
+      ['KeyM','M','전체 지도',()=>view('map')],
+      ['KeyV','V','1인칭·3인칭 전환',switchPerspective],
+      [null,'클릭','장소·접속자 보기','오른쪽 목록']
+    ]],
+    ['상호작용',[
+      ['KeyF','F','건물 스탬프 받기','#collect-button','미수집 장소 근처'],
+      ['KeyG','G','보상 도장 찍기','#stamp-button','스탬프 21개 수집 후'],
+      ['KeyT','T','참치 먹기','#eat-tuna','참치캔 근처'],
+      ['KeyL','L','화장실 사용','#use-litter','참치 5개를 먹고 화장실 근처'],
+      ['KeyB','B','영근터 방명록','#guestbook-open','표지판 근처'],
+      ['KeyE','E','인사하기','#greet-button','다른 덕냥이 근처'],
+      [null,'자동','NPC 그루밍','정문 NPC에 다가가기']
+    ]],
+    ['모션·사진',[
+      ['KeyO','O','모션 메뉴','#pose-toggle'],
+      ['Digit1','1','식빵 굽기',()=>beginPose('loaf')],
+      ['Digit2','2','뒹굴기',()=>beginPose('roll')],
+      ['KeyC','C','현재 화면 캡처','#capture'],
+      ['KeyK','K','찍은 사진 보기','#last-photo','모션 촬영 후'],
+      [null,'Tab / Enter','사진 복사·저장','캡처 팝업에서 버튼 선택']
+    ]],
+    ['채팅·메뉴',[
+      ['KeyJ','J','채팅 입력',()=>{
+        if(document.querySelector('#chat-panel').hidden)document.querySelector('#chat-toggle').click();
+        document.querySelector('#chat-input').focus();
+      }],
+      [null,'Enter','채팅 전송·방명록 남기기','입력창에서'],
+      ['KeyP','P','덕냥이 꾸미기','#profile-open'],
+      ['KeyU','U','스탬프 목록','#collection-open'],
+      ['KeyH','H','단축키 안내','#shortcut-help'],
+      [null,'Esc','팝업 닫기']
+    ]]
+  ];
+  const shortcutActions=new Map();
+  const shortcutList=document.querySelector('#shortcut-list');
+  for(const [title,rows] of shortcutGroups) {
+    const section=document.createElement('section');
+    section.className='shortcut-group';
+    const heading=document.createElement('h3');
+    heading.textContent=title;
+    const list=document.createElement('dl');
+    for(const [code,key,label,action,condition] of rows) {
+      if(code)shortcutActions.set(code,{action,condition});
+      const row=document.createElement('div');
+      const term=document.createElement('dt');
+      term.textContent=label;
+      const detail=condition??(typeof action==='string'&&!code?action:null);
+      if(detail){const small=document.createElement('small');small.textContent=detail;term.append(small);}
+      const value=document.createElement('dd');
+      const badge=document.createElement('kbd');
+      badge.textContent=key;
+      value.append(badge);
+      row.append(term,value);
+      list.append(row);
+    }
+    section.append(heading,list);
+    shortcutList.append(section);
+  }
+  document.querySelector('#shortcut-help').addEventListener('click',()=>{
+    clearMovement();
+    if(!help.open)help.showModal();
+  });
   addEventListener('keydown',event=>{
     if(event.target instanceof Element&&event.target.closest('input,textarea,select,[contenteditable],dialog'))return;
     if(document.querySelector('dialog[open]'))return;
-    if (event.code==='KeyM' && !event.repeat) view(mode==='map'?'player':'map');
-    if (event.code==='KeyE' && !event.repeat) social.greet();
     if(!event.repeat&&!event.ctrlKey&&!event.metaKey&&!event.altKey) {
-      if(event.code==='KeyV'){switchPerspective();return;}
-      if(event.code==='KeyC'){document.querySelector('#capture').click();return;}
-      const kind=event.key==='1'?'loaf':event.key==='2'?'roll':null;
-      if(kind){beginPose(kind);return;}
+      const shortcut=shortcutActions.get(event.code)||(['1','2'].includes(event.key)&&shortcutActions.get('Digit'+event.key));
+      if(shortcut) {
+        event.preventDefault();
+        if(typeof shortcut.action==='function')shortcut.action();
+        else {
+          const button=document.querySelector(shortcut.action);
+          if(!button.hidden&&!button.disabled)button.click();
+          else if(shortcut.condition)social.notice(shortcut.condition+'에 사용할 수 있어요.');
+        }
+        return;
+      }
     }
     if (!controls.has(event.code)) return;
     event.preventDefault();
