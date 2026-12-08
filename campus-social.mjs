@@ -7,11 +7,11 @@ const {places,profile,text,nearby,nearGuestbook}=globalThis.CAMPUS_DATA;
 const day=24*60*60*1000;
 
 export function createSocial(peers,send,roomId=1) {
-  const chat=[];
   const sessions=new Map();
   const food=createCampusFood(sessions,send);
   let nextExpiry=Infinity;
   const world=state=>state.rooms.find(room=>room.id===roomId);
+  const recent=(entries,now)=> (entries??[]).filter(entry=>entry.at+day>now);
 
   function broadcast(payload) {
     for(const socket of sessions.keys())send(socket,payload);
@@ -43,7 +43,9 @@ export function createSocial(peers,send,roomId=1) {
       if(typeof message.token!=='string'||!/^[a-f\d]{32}$/.test(message.token)||session.token)return;
       session.token=message.token;
       Object.assign(peer,profile(message.profile));
-      send(socket,{type:'social',chat,book:world(readState())?.book??[],marks:publicMarks(marks())});
+      const room=world(readState());
+      const now=Date.now();
+      send(socket,{type:'social',chat:recent(room?.chat,now).slice(-45),book:recent(room?.book,now).slice(-100),marks:publicMarks(marks())});
       progress(socket,session.token);
       food.show(socket,session.token);
       return;
@@ -62,8 +64,10 @@ export function createSocial(peers,send,roomId=1) {
       const body=text(message.text,120);
       if(!body)return;
       const entry={id:randomUUID(),peerId:peer.id,name:peer.name,text:body,at:Date.now()};
-      chat.push(entry);
-      if(chat.length>45)chat.shift();
+      await updateState(state=>{
+        const room=world(state);
+        room.chat=[...recent(room.chat,entry.at),entry];
+      });
       broadcast({type:'chat',entry});
       return;
     }
@@ -77,7 +81,7 @@ export function createSocial(peers,send,roomId=1) {
       const body=text(message.text,180);
       if(!body)return;
       const entry={id:randomUUID(),name:peer.name,text:body,at:Date.now()};
-      await updateState(state=>{const room=world(state);room.book=[...room.book,entry].slice(-100);});
+      await updateState(state=>{const room=world(state);room.book=[...recent(room.book,entry.at),entry];});
       broadcast({type:'book',entry});
       notify(socket,'방명록을 남겼어요.');
       return;

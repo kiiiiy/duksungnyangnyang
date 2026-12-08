@@ -86,7 +86,7 @@ function allocateRoom(preferred) {
     const available=room=>(rooms.get(room.id)?.peers.size??0)<spawns.length;
     let room=state.rooms.find(item=>item.id===preferred&&available(item))??state.rooms.find(available);
     if(!room) {
-      room={id:state.nextRoom++,book:[],marks:[]};
+      room={id:state.nextRoom++,chat:[],book:[],marks:[]};
       state.rooms.push(room);
     }
     room.expires=now+day;
@@ -162,10 +162,15 @@ setInterval(() => {
 
 setInterval(()=>{
   const now=Date.now();
-  if(!readState().rooms.some(room=>room.expires<=now||rooms.has(room.id)))return;
+  if(!readState().rooms.some(room=>room.expires<=now||rooms.has(room.id)||
+    room.chat?.some(entry=>entry.at+day<=now)||room.book.some(entry=>entry.at+day<=now)||
+    room.marks.some(mark=>mark.expires<=now)))return;
   updateState(state=>{
     state.rooms=state.rooms.filter(room=>{
       if(rooms.has(room.id))room.expires=now+day;
+      if(room.chat)room.chat=room.chat.filter(entry=>entry.at+day>now);
+      room.book=room.book.filter(entry=>entry.at+day>now);
+      room.marks=room.marks.filter(mark=>mark.expires>now);
       return room.expires>now;
     });
   }).catch(error=>console.error('Room cleanup failed:',error));

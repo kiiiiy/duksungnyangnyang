@@ -70,6 +70,7 @@ function createSocialUI(onProfile) {
   let ready=false;
   let send=()=>false;
   let until=0;
+  let nextHistoryCleanup=0;
   let currentPlace;
   let currentPeer;
   let nearBook=false;
@@ -143,6 +144,7 @@ function createSocialUI(onProfile) {
   }
   function addEntry(log,entry,max) {
     const row=document.createElement('p');
+    row.dataset.expires=String(entry.at+86400000);
     const name=document.createElement('strong');
     name.textContent=entry.name;
     row.append(name,document.createTextNode(' '+entry.text));
@@ -191,6 +193,13 @@ function createSocialUI(onProfile) {
   updateProgress([],false);
 
   function actions(x,z,peer,currentPlaceOpen) {
+    const now=Date.now();
+    if(now>=nextHistoryCleanup) {
+      nextHistoryCleanup=now+1000;
+      for(const log of [chatLog,bookLog]) {
+        for(const row of log.children)if(Number(row.dataset.expires)<=now)row.remove();
+      }
+    }
     nearBook=CAMPUS_DATA.nearGuestbook(x,z);
     bookButton.hidden=!nearBook;
     currentPlace=ready?CAMPUS_DATA.nearby(x,z,[...collected]):undefined;

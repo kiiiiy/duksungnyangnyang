@@ -41,6 +41,8 @@ Windows의 Microsoft Edge 헤드리스에서 로컬 서버에 두 창을 연결�
 
 ## 공개 배포
 
+채팅과 방명록은 방별로 저장되며 각 글은 작성 시각부터 24시간 유지된다. 다시 입장하면 유효한 글 중 최근 채팅 45개와 방명록 100개가 표시된다.
+
 [이 저장소의 Render 배포 열기](https://render.com/deploy?repo=https%3A%2F%2Fgithub.com%2Fkiiiiy%2Fduksungnyangnyang)
 
 1. 파일을 GitHub 저장소의 `main` 브랜치에 올린다. Settings → Pages → Build and deployment의 Source에서 **GitHub Actions**를 고른다.
