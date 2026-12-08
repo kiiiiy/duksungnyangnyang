@@ -103,8 +103,9 @@ canvas#profile-preview{width:110px;height:110px;justify-self:center;background:#
 #pose-menu{position:absolute;top:50px;right:12px;z-index:6;display:grid;gap:5px;min-width:139px;padding:7px;border:1px solid #cbd7c9;border-radius:11px;background:#fffdf3f2;box-shadow:0 4px 14px #24352925}
 #pose-menu button{border:1px solid #d1dbcd;border-radius:7px;background:#edf3e8;color:var(--green);padding:7px 9px;font-size:.79rem;font-weight:700;text-align:left}
 #pose-menu button:hover{background:#dcebd9}
-.pose-choice{display:grid;grid-template-columns:1fr auto;gap:5px}
-.pose-choice select{border:1px solid #cbd7c9;border-radius:7px;background:#fffdfa;color:var(--green);font:700 .79rem system-ui;padding:3px 4px}
+.pose-shortcut-label{font-size:.65rem;font-weight:700;color:#496652;text-align:right;padding-right:3px}
+#pose-menu [data-pose]{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#pose-menu kbd{background:#fffdfa;border:1px solid #cbd7c9;border-radius:5px;min-width:19px;padding:2px 4px;text-align:center}
 #pose-menu[hidden],#last-photo[hidden],#photo-flash[hidden]{display:none}
 #photo-flash{position:absolute;inset:0;background:#fff7cb60;pointer-events:none;z-index:5;animation:photo-shutter 140ms ease-out both}
 @keyframes photo-shutter{from{opacity:.76}to{opacity:0}}
@@ -121,7 +122,7 @@ canvas#profile-preview{width:110px;height:110px;justify-self:center;background:#
   #joystick[data-active] .joystick-thumb{background:#fff9ead9}
   .actions{bottom:59px;left:12px;right:calc(var(--joystick-size) + 22px);width:auto;max-width:none;transform:none;justify-content:flex-start}
   #social-notice{bottom:calc(var(--joystick-size) + 63px)}
-  .pose-choice{grid-template-columns:1fr}.pose-choice select{display:none}
+  .pose-shortcut-label,#pose-menu kbd{display:none}
 }
 @media(max-width:510px){.toolbar{gap:4px;right:94px}.toolbar button,.photo-controls button{padding:6px;font-size:.70rem}}
 @media(max-width:360px){.toolbar+.photo-controls~#chat-panel{top:94px}}

@@ -145,6 +145,9 @@ const CAMPUS_CARE=(()=>{
       const now=Date.now();
       start('local','litter',now);
       local.pileAt=now+litter.dropMs;
+      local.count=0;
+      try{localStorage.setItem(practiceKey,'0');}catch{}
+      display();
     });
     function event(data,ownId) {
       const now=Date.now();

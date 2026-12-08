@@ -302,7 +302,7 @@
     if(!event.repeat&&!event.ctrlKey&&!event.metaKey&&!event.altKey) {
       if(event.code==='KeyV'){switchPerspective();return;}
       if(event.code==='KeyC'){document.querySelector('#capture').click();return;}
-      const kind=Object.keys(shortcuts).find(key=>shortcuts[key]===event.key);
+      const kind=event.key==='1'?'loaf':event.key==='2'?'roll':null;
       if(kind){beginPose(kind);return;}
     }
     if (!controls.has(event.code)) return;
@@ -319,30 +319,6 @@
   function showPoseMenu(open) {
     poseMenu.hidden=!open;
     poseToggle.setAttribute('aria-expanded',String(open));
-  }
-  const shortcutKey='duksung.pose-shortcuts.v1';
-  let shortcuts={loaf:'1',roll:'2'};
-  try {
-    const saved=JSON.parse(localStorage.getItem(shortcutKey));
-    if(/^[1-9]$/.test(saved?.loaf)&&/^[1-9]$/.test(saved?.roll)&&saved.loaf!==saved.roll)shortcuts=saved;
-  }catch{}
-  const shortcutSelectors=[...poseMenu.querySelectorAll('[data-shortcut]')];
-  for(const select of shortcutSelectors) {
-    for(let key=1;key<=9;key++) {
-      const option=document.createElement('option');
-      option.value=String(key);
-      option.textContent=String(key);
-      select.append(option);
-    }
-    select.value=shortcuts[select.dataset.shortcut];
-    select.addEventListener('change',()=>{
-      const kind=select.dataset.shortcut;
-      const other=kind==='loaf'?'roll':'loaf';
-      if(shortcuts[other]===select.value)shortcuts[other]=shortcuts[kind];
-      shortcuts[kind]=select.value;
-      for(const item of shortcutSelectors)item.value=shortcuts[item.dataset.shortcut];
-      try{localStorage.setItem(shortcutKey,JSON.stringify(shortcuts));}catch{}
-    });
   }
   poseToggle.addEventListener('click',()=>showPoseMenu(poseMenu.hidden));
   poseMenu.addEventListener('click',event=>{

@@ -50,8 +50,9 @@
         <button id="capture" type="button" aria-haspopup="dialog" title="화면 캡처 · C">캡처</button>
       </div>
       <div id="pose-menu" aria-label="사진 모션" hidden>
-        <div class="pose-choice"><button type="button" data-pose="loaf">식빵 굽기</button><select data-shortcut="loaf" aria-label="식빵 굽기 단축키"></select></div>
-        <div class="pose-choice"><button type="button" data-pose="roll">뒹굴기</button><select data-shortcut="roll" aria-label="뒹굴기 단축키"></select></div>
+        <span class="pose-shortcut-label">단축키</span>
+        <button type="button" data-pose="loaf" aria-keyshortcuts="1">식빵 굽기 <kbd aria-hidden="true">1</kbd></button>
+        <button type="button" data-pose="roll" aria-keyshortcuts="2">뒹굴기 <kbd aria-hidden="true">2</kbd></button>
         <button id="last-photo" type="button" hidden>찍은 사진 보기</button>
       </div>
       <div id="photo-flash" aria-hidden="true" hidden></div>

@@ -9,6 +9,7 @@ export function createCampusFood(sessions,send) {
   const reserved=new Set();
   let pileAt=null;
   let litterBusyUntil=0;
+  let litterPending=false;
 
   function broadcast(payload) {
     for(const [client,session] of sessions)if(session.token)send(client,payload);
@@ -26,6 +27,9 @@ export function createCampusFood(sessions,send) {
   }
   function notice(socket,message) {
     send(socket,{type:'notice',message});
+  }
+  function updateMealDisplay(token,count) {
+    for(const [client,info] of sessions)if(info.token===token)send(client,{type:'meal-count',meals:count});
   }
   async function handle(socket,peer,session,message) {
     const now=Date.now();
@@ -49,7 +53,7 @@ export function createCampusFood(sessions,send) {
         takenUntil.set(can.id,taken+tunaRespawnMs);
         session.careUntil=taken+careDurations.eat;
         broadcast({type:'tuna-eaten',id:can.id,wait:tunaRespawnMs,peerId:peer.id});
-        for(const [client,info] of sessions)if(info.token===session.token)send(client,{type:'meal-count',meals:count});
+        updateMealDisplay(session.token,count);
       } finally {
         reserved.delete(can.id);
         session.carePending=false;
@@ -62,15 +66,30 @@ export function createCampusFood(sessions,send) {
         notice(socket,'참치 5개를 먹으면 화장실을 사용할 수 있어요.');
         return;
       }
-      if(now<litterBusyUntil) {
+      if(litterPending||now<litterBusyUntil) {
         notice(socket,'다른 덕냥이가 사용 중이에요. 잠깐 기다려 주세요.');
         return;
       }
-      litterBusyUntil=now+careDurations.litter;
-      session.careUntil=litterBusyUntil;
-      pileAt=now+litter.dropMs;
-      Object.assign(peer,{x:litter.x,z:litter.z,yaw:Math.PI,moving:false});
-      broadcast({type:'litter-used',peerId:peer.id,pileIn:litter.dropMs});
+      litterPending=true;
+      session.carePending=true;
+      try {
+        const reset=await updateState(state=>{
+          if((state.meals?.[session.token]??0)<litter.meals)return false;
+          state.meals[session.token]=0;
+          return true;
+        });
+        if(!reset)return;
+        const started=Date.now();
+        litterBusyUntil=started+careDurations.litter;
+        session.careUntil=litterBusyUntil;
+        pileAt=started+litter.dropMs;
+        Object.assign(peer,{x:litter.x,z:litter.z,yaw:Math.PI,moving:false});
+        broadcast({type:'litter-used',peerId:peer.id,pileIn:litter.dropMs});
+        updateMealDisplay(session.token,0);
+      } finally {
+        litterPending=false;
+        session.carePending=false;
+      }
     }
   }
   return {show,handle};
