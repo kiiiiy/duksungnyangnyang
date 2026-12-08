@@ -1,4 +1,4 @@
-function connectCampus(onSnapshot,onStatus,readPose) {
+function connectCampus(onSnapshot,onStatus,readPose,onWelcome) {
   const configured = window.CAMPUS_WS_URL?.trim();
   const local = ['localhost','127.0.0.1','[::1]'].includes(location.hostname);
   const endpoint = configured || (local && location.protocol === 'http:' ? 'ws://' + location.host + '/ws' : '');
@@ -30,7 +30,11 @@ function connectCampus(onSnapshot,onStatus,readPose) {
     socket.onmessage=event=>{
       let data;
       try { data=JSON.parse(event.data); } catch { return; }
-      if (data.type==='welcome') { id=data.id; attempts=0; }
+      if (data.type==='welcome') {
+        id=data.id;
+        attempts=0;
+        onWelcome(data.spawn);
+      }
       if (data.type==='snapshot' && id && Array.isArray(data.players)) {
         onSnapshot(data.players.filter(p=>p.id!==id));
         onStatus('온라인 ' + data.players.length + '명');

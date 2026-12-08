@@ -5,6 +5,8 @@
   const presence=document.querySelector('#presence');
   const toggle=document.querySelector('#view-toggle');
   const list=document.querySelector('#locations');
+  const onlinePlayers=document.querySelector('#online-players');
+  const playerList=document.querySelector('#player-list');
   const markers=document.querySelector('#markers');
   if (!window.THREE) { status.textContent='Three.js 파일을 불러올 수 없어요'; return; }
   let renderer;
@@ -94,6 +96,7 @@
   const npc = cat(0x8594b9, 0xe2e7f2, 0x66759c, 0xa65769);
 
   const state=WALK.create();
+  let firstConnection=true;
   let mode='map';
   let selected;
   let zoom=1;
@@ -117,10 +120,12 @@
     mode=next;
     selected=place;
     zoom=1;
+    stage.classList.toggle('overview',mode==='map');
     toggle.textContent=mode==='map'?'내 덕냥이 보기':'캠퍼스 전체 보기';
     toggle.setAttribute('aria-pressed',String(mode==='map'));
     toggle.title=mode==='map'?'캐릭터 추적':'전체 지도';
     for(const [p,button] of directory) button.setAttribute('aria-pressed',String(p===place));
+    for(const p of peers.values()) p.button.setAttribute('aria-pressed',String(mode==='peer'&&p.pose.id===place));
   }
   function marker(text,className) {
     const element=document.createElement('span');
@@ -180,7 +185,13 @@
         const avatar=cat(colors[parseInt(p.id[0],16)%colors.length],0xf4e7d7,0x6d765f,0x936045);
         avatar.root.position.set(p.x,0.038,p.z);
         avatar.root.rotation.y=p.yaw;
-        peers.set(p.id,{avatar,node:marker(p.name,'player-pin remote'),pose:p,stride:0});
+        const button=document.createElement('button');
+        button.type='button';
+        button.textContent=p.name;
+        button.setAttribute('aria-pressed','false');
+        button.addEventListener('click',()=>view('peer',p.id));
+        playerList.append(button);
+        peers.set(p.id,{avatar,node:marker(p.name,'player-pin remote'),button,pose:p,stride:0});
       }
       peers.get(p.id).pose=p;
     }
@@ -189,12 +200,22 @@
       p.avatar.root.traverse(node=>{if(node.geometry?.type==='TubeGeometry')node.geometry.dispose();});
       p.avatar.root.removeFromParent();
       p.node.remove();
+      p.button.remove();
       peers.delete(id);
+      if(mode==='peer'&&selected===id)view('player');
     }
+    onlinePlayers.hidden=peers.size===0;
   }
 
   connectCampus(updatePeers,message=>{if(presence.textContent!==message)presence.textContent=message;},
-    ()=>({x:state.x,z:state.z,yaw:state.yaw,pitch:state.pitch,moving:state.moving}));
+    ()=>({x:state.x,z:state.z,yaw:state.yaw,pitch:state.pitch,moving:state.moving}),spawn=>{
+      if(firstConnection&&state.x===CAMPUS.spawn.x&&state.z===CAMPUS.spawn.z&&
+        spawn&&Number.isFinite(spawn.x)&&Number.isFinite(spawn.z)&&CAMPUS.open(spawn.x,spawn.z)) {
+        state.x=spawn.x;
+        state.z=spawn.z;
+      }
+      firstConnection=false;
+    });
 
   function animate(avatar,pose,stride) {
     avatar.body.position.y=pose.moving?Math.abs(Math.sin(stride))*0.045:0;
@@ -223,6 +244,10 @@
     const factor=dt===0?1:1-Math.exp(-dt*8);
     if(mode==='map')targetGoal.set(4,0,-7);
     else if(mode==='place')targetGoal.set(selected.x,0,selected.z);
+    else if(mode==='peer') {
+      const tracked=peers.get(selected)?.avatar.root.position;
+      if(tracked)targetGoal.set(tracked.x,0,tracked.z);
+    }
     else targetGoal.set(state.x,0,state.z);
     target.lerp(targetGoal,factor);
     camera.position.copy(target).add(direction);
@@ -233,7 +258,7 @@
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
     for(const [p,node] of labels)placeMarker(node,p.x,p.h+1.2,p.z,mode==='map'||selected===p);
-    placeMarker(me,state.x,1.6,state.z,mode!=='map');
+    placeMarker(me,state.x,1.6,state.z);
     placeMarker(friend,state.npcX,1.6,state.npcZ,mode!=='map');
     for(const p of peers.values()) {
       const {pose,avatar,node}=p;
@@ -244,7 +269,7 @@
       root.rotation.y+=Math.atan2(Math.sin(angle),Math.cos(angle))*factor;
       if(pose.moving)p.stride+=dt*18;
       animate(avatar,pose,p.stride);
-      placeMarker(node,root.position.x,1.7,root.position.z,mode!=='map');
+      placeMarker(node,root.position.x,1.7,root.position.z);
     }
     renderer.render(scene,camera);
     requestAnimationFrame(frame);

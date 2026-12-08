@@ -37,11 +37,14 @@ const server = createServer(async (req, res) => {
 const sockets = new WebSocketServer({ noServer:true, maxPayload:512, perMessageDeflate:false });
 const peers = new Map();
 const allowedOrigins = new Set((process.env.ALLOWED_ORIGINS ?? '').split(',').map(s=>s.trim()).filter(Boolean));
+const spawnRows = [21, 22.25, 20.15];
+const spawnColumns = [-12, -13.2, -10.8, -14.4, -9.6, -15.6, -8.4, -16.8];
+const spawns = spawnRows.flatMap(z => spawnColumns.map(x => ({ x,z })));
 
 server.on('upgrade',(req,socket,head) => {
   const origin = req.headers.origin;
   const sameHost = origin === 'http://' + req.headers.host || origin === 'https://' + req.headers.host;
-  if (req.url !== '/ws' || (allowedOrigins.size && !sameHost && !allowedOrigins.has(origin)) || peers.size >= 24) {
+  if (req.url !== '/ws' || (allowedOrigins.size && !sameHost && !allowedOrigins.has(origin)) || peers.size >= spawns.length) {
     socket.write('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n');
     socket.destroy();
     return;
@@ -55,9 +58,12 @@ function send(socket, payload) {
 
 sockets.on('connection', socket => {
   const id = randomUUID();
-  const peer = { id, name:'덕냥이 ' + id.slice(0,4).toUpperCase(), x:-12, z:21, yaw:Math.PI/2, pitch:0, moving:false };
+  const occupied = new Set([...peers.keys()].map(client => client.spawn));
+  const spawn = spawns.find(point => !occupied.has(point));
+  socket.spawn = spawn;
+  const peer = { id, name:'덕냥이 ' + id.slice(0,4).toUpperCase(), ...spawn, yaw:Math.PI/2, pitch:0, moving:false };
   peers.set(socket,peer);
-  send(socket,{ type:'welcome', id });
+  send(socket,{ type:'welcome', id, spawn });
   let lastUpdate = 0;
   socket.alive = true;
   socket.on('pong',()=>{socket.alive=true;});

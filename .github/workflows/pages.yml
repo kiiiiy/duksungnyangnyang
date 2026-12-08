@@ -31,7 +31,7 @@ jobs:
           cp vendor/three.min.js vendor/LICENSE _site/vendor/
           touch _site/.nojekyll
           node --input-type=module <<'NODE'
-          import { writeFileSync } from 'node:fs';
+          import { readFileSync, writeFileSync } from 'node:fs';
           const endpoint = process.env.CAMPUS_WS_URL.trim();
           if (endpoint) {
             const url = new URL(endpoint);
@@ -42,6 +42,11 @@ jobs:
             console.warn('::warning::CAMPUS_WS_URL is empty; the deployed campus will open in offline mode.');
           }
           writeFileSync('_site/online-config.js', 'window.CAMPUS_WS_URL = ' + JSON.stringify(endpoint) + ';\n');
+          const index = '_site/index.html';
+          const version = process.env.GITHUB_RUN_ID + '-' + process.env.GITHUB_RUN_ATTEMPT;
+          const html = readFileSync(index, 'utf8').replace(/(src|href)="([^"?]+\.(?:js|css))"/g,
+            (_, attr, path) => attr + '="' + path + '?v=' + version + '"');
+          writeFileSync(index, html);
           NODE
       - uses: actions/upload-pages-artifact@v4
         with:
