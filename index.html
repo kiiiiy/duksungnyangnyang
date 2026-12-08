@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>덕냥이의 덕성여대</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="vendor/three.min.js"></script>
+<script defer src="online-config.js"></script>
+<script defer src="campus.js"></script>
+<script defer src="walk.js"></script>
+<script defer src="online.js"></script>
+<script defer src="main.js"></script>
+</head>
+<body>
+<main class="app">
+  <header>
+    <div><div class="eyebrow">덕성여자대학교 · 쌍문캠퍼스</div><h1>덕냥이의 덕성여대</h1></div>
+    <span id="presence" aria-live="polite">연결 확인 중</span>
+  </header>
+  <div class="layout">
+    <section id="viewport" aria-label="3D 캠퍼스">
+      <div id="stage"><div id="markers" aria-hidden="true"></div></div>
+      <div class="toolbar">
+        <button id="view-toggle" type="button">내 덕냥이 보기</button>
+        <span class="keys"><kbd>WASD</kbd> <kbd>↑↓←→</kbd> 이동 · 휠 확대</span>
+      </div>
+      <div id="status" role="status">캠퍼스를 불러오는 중</div>
+    </section>
+    <aside aria-label="캠퍼스 위치 목록">
+      <h2>캠퍼스 안내</h2>
+      <nav id="locations" aria-label="장소 선택"></nav>
+    </aside>
+  </div>
+</main>
+</body>
+</html>

@@ -1,0 +1,50 @@
+name: Deploy campus to GitHub Pages
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/configure-pages@v5
+      - name: Prepare the static site
+        env:
+          CAMPUS_WS_URL: ${{ vars.CAMPUS_WS_URL }}
+        run: |
+          mkdir -p _site/vendor
+          cp index.html style.css main.js walk.js campus.js online.js _site/
+          cp vendor/three.min.js vendor/LICENSE _site/vendor/
+          touch _site/.nojekyll
+          node --input-type=module <<'NODE'
+          import { writeFileSync } from 'node:fs';
+          const endpoint = process.env.CAMPUS_WS_URL.trim();
+          if (endpoint) {
+            const url = new URL(endpoint);
+            if (url.protocol !== 'wss:' || url.pathname !== '/ws' || url.username || url.password || url.search || url.hash) {
+              throw new Error('CAMPUS_WS_URL must be wss://your-service.onrender.com/ws');
+            }
+          } else {
+            console.warn('::warning::CAMPUS_WS_URL is empty; the deployed campus will open in offline mode.');
+          }
+          writeFileSync('_site/online-config.js', 'window.CAMPUS_WS_URL = ' + JSON.stringify(endpoint) + ';\n');
+          NODE
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4
