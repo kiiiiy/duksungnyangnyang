@@ -37,9 +37,20 @@ nav button span,.map-pin{background:#2b5544;color:white;font:700 .64rem system-u
 kbd{font:700 .72rem system-ui,sans-serif}
 #status{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);width:max-content;max-width:95%;text-align:center}
 @media(max-width:800px){.layout{grid-template-columns:1fr}aside{height:auto}nav{max-height:190px;display:grid;grid-template-columns:1fr 1fr}#viewport{height:clamp(390px,66vh,630px)}}
-.campus-tools{display:flex;flex-wrap:wrap;gap:6px;padding:10px;border-bottom:1px solid var(--line)}
-.campus-tools button,.actions button,.message-form button,.dialog-actions button{border:1px solid var(--line);background:#ecf2e8;color:var(--green);border-radius:8px;padding:6px 8px;font-size:.77rem;font-weight:700}
-.campus-tools button:hover,.actions button:hover,.message-form button:hover,.dialog-actions button:hover{background:#d8e8d7}
+.campus-tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;width:min(100%,480px);margin-bottom:12px}
+.campus-tools button{min-width:0;min-height:47px;border:1px solid #cbd7c9;border-radius:10px;background:#fffdf5;color:var(--green);padding:7px 9px;font-size:clamp(.72rem,2.8vw,.88rem);font-weight:700}
+.campus-tools button:hover{background:#edf3e8;border-color:#a8c1ae}
+.campus-tools button:focus-visible{outline:2px solid #3c7156;outline-offset:2px}
+#collection-open{display:grid;align-content:center;gap:4px;background:#e8f1e6}
+#collection-open:hover{background:#dcebd9}
+.stamp-summary{display:flex;align-items:center;justify-content:space-between;gap:3px}
+#stamp-total{color:#224b33;font-size:.96em;font-variant-numeric:tabular-nums;white-space:nowrap}
+#stamp-progress{appearance:none;display:block;width:100%;height:4px;border:0;border-radius:5px;background:#ceddcb;overflow:hidden}
+#stamp-progress::-webkit-progress-bar{background:#ceddcb}
+#stamp-progress::-webkit-progress-value{background:#4d8566;border-radius:5px}
+#stamp-progress::-moz-progress-bar{background:#4d8566;border-radius:5px}
+.actions button,.message-form button,.dialog-actions button{border:1px solid var(--line);background:#ecf2e8;color:var(--green);border-radius:8px;padding:6px 8px;font-size:.77rem;font-weight:700}
+.actions button:hover,.message-form button:hover,.dialog-actions button:hover{background:#d8e8d7}
 #chat-panel{position:absolute;top:51px;left:11px;z-index:3;width:min(250px,68%);background:#fffdf3ed;border:1px solid #cbdacd;border-radius:10px;padding:7px;box-shadow:0 2px 8px #24352925}
 #chat-log,#guestbook-log{overflow:auto;overflow-wrap:anywhere}
 #chat-log{max-height:100px;min-height:12px}

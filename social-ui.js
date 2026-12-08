@@ -171,6 +171,9 @@ function createSocialUI(onProfile) {
     for(const id of ids)collected.add(id);
     unlocked=available;
     setText(node('stamp-total'),collected.size+'/'+CAMPUS_DATA.places.length);
+    const progress=node('stamp-progress');
+    progress.max=CAMPUS_DATA.places.length;
+    progress.value=collected.size;
     setText(node('collection-status'),unlocked?'도장 아이템 사용 가능 · 찍은 도장은 24시간 표시됩니다.':
       '장소 가까이에서 스탬프를 받아 캠퍼스 도장을 해금하세요.');
     const list=node('collection-list');
