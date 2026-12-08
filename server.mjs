@@ -7,13 +7,13 @@ import { storageMode } from './campus-store.mjs';
 
 const publicFiles = new Map([
   ['index.html','text/html; charset=utf-8'], ['style.css','text/css; charset=utf-8'],
-  ...['main.js','walk.js','campus-data.js','campus.js','social-ui.js','online.js','online-config.js','vendor/three.min.js']
+  ...['main.js','walk.js','campus-data.js','campus.js','social-ui.js','campus-photos.js','online.js','online-config.js','vendor/three.min.js']
     .map(name => [name,'text/javascript; charset=utf-8'])
 ]);
 const server = createServer(async (req, res) => {
   const path = (req.url ?? '/').split('?')[0];
   if (path === '/health') {
-    res.writeHead(200, { 'Content-Type':'application/json' }).end(JSON.stringify({ok:true,features:2,storage:storageMode}));
+    res.writeHead(200, { 'Content-Type':'application/json' }).end(JSON.stringify({ok:true,features:3,storage:storageMode}));
     return;
   }
   if (path === '/online-config.js' && ['GET','HEAD'].includes(req.method)) {
@@ -68,7 +68,7 @@ sockets.on('connection', socket => {
   const peer = { id, name:'덕냥이 ' + id.slice(0,4).toUpperCase(), ...spawn, yaw:Math.PI/2, pitch:0, moving:false };
   peers.set(socket,peer);
   social.connect(socket);
-  send(socket,{ type:'welcome', id, spawn, features:2 });
+  send(socket,{ type:'welcome', id, spawn, features:3 });
   let lastUpdate = 0;
   socket.alive = true;
   socket.on('pong',()=>{socket.alive=true;});
@@ -94,6 +94,11 @@ sockets.on('connection', socket => {
         x < -40 || x > 50 || z < -37 || z > 23 ||
         Math.abs(yaw) > Math.PI * 4 || pitch < 0 || pitch > 0.65) return;
     Object.assign(peer,{ x,z,yaw,pitch,moving:moving===true });
+    const emote=['loaf','roll'].includes(message.emote)?message.emote:null;
+    if(peer.emote!==emote) {
+      peer.emote=emote;
+      peer.emoteAt=emote?now:null;
+    }
   });
 });
 

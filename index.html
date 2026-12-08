@@ -12,6 +12,7 @@
 <script defer src="walk.js"></script>
 <script defer src="online.js"></script>
 <script defer src="social-ui.js"></script>
+<script defer src="campus-photos.js"></script>
 <script defer src="main.js"></script>
 </head>
 <body>
@@ -33,8 +34,16 @@
       <div class="toolbar">
         <button id="view-toggle" type="button">내 덕냥이 보기</button>
         <button id="chat-toggle" type="button" aria-controls="chat-panel" aria-expanded="true">채팅</button>
+        <button id="pose-toggle" type="button" aria-controls="pose-menu" aria-expanded="false">모션</button>
+        <button id="capture" type="button" aria-haspopup="dialog">캡처</button>
         <span class="keys"><kbd>WASD</kbd> <kbd>↑↓←→</kbd> 이동 · 휠 확대</span>
       </div>
+      <div id="pose-menu" aria-label="사진 모션" hidden>
+        <button type="button" data-pose="loaf">식빵 굽기</button>
+        <button type="button" data-pose="roll">뒹굴기</button>
+        <button id="last-photo" type="button" hidden>찍은 사진 보기</button>
+      </div>
+      <div id="photo-flash" aria-hidden="true" hidden></div>
       <section id="chat-panel" aria-label="전체 서버 채팅">
         <div id="chat-log" role="log" aria-label="서버 채팅 메시지"></div>
         <form id="chat-form" class="message-form"><input id="chat-input" aria-label="채팅 입력" placeholder="메시지 입력" maxlength="120" required><button type="submit">전송</button></form>
@@ -85,6 +94,18 @@
     <div id="guestbook-log" role="log" aria-label="방명록 글"></div>
     <form id="guestbook-form" class="message-form"><input id="guestbook-input" aria-label="방명록 입력" placeholder="방명록에 한 줄 남기기" maxlength="180" required><button type="submit">남기기</button></form>
     <div class="dialog-actions"><button type="button" data-close="guestbook-dialog">닫기</button></div>
+  </section>
+</dialog>
+<dialog id="capture-dialog" aria-labelledby="capture-title">
+  <section class="dialog-content">
+    <h2 id="capture-title">캡처했습니다!</h2>
+    <img id="capture-preview" alt="캠퍼스에서 찍은 덕냥이 사진">
+    <p id="capture-result" role="status"></p>
+    <div class="dialog-actions">
+      <button type="button" data-close="capture-dialog">닫기</button>
+      <button id="copy-capture" type="button">이미지 복사</button>
+      <button id="save-capture" type="button">이미지 저장</button>
+    </div>
   </section>
 </dialog>
 </body>

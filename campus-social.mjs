@@ -116,7 +116,7 @@ export function createSocial(peers,send) {
       const friendSession=sessions.get(target);
       const distance=Math.hypot(peer.x-friend.x,peer.z-friend.z);
       const now=Date.now();
-      if(distance>3.0||session.greetUntil>now||friendSession.greetUntil>now) {
+      if(distance>3.0||peer.emote||friend.emote||session.greetUntil>now||friendSession.greetUntil>now) {
         notify(socket,'가까이 있는 덕냥이에게 잠시 뒤 다시 인사해 보세요.');
         return;
       }

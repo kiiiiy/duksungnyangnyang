@@ -109,28 +109,46 @@ const CAMPUS = (() => {
 
     function guestbookSign() {
       const {x,z}=guestbook;
-      box(0x654e38,x,0.68,z,0.20,1.36,0.22);
-      blocks.push({x,z,w:0.20,d:0.22});
-      box(0x765a42,x,1.38,z,2.25,0.82,0.18);
+      for(const offset of [-0.90,0.90]) {
+        box(0x654e38,x+offset,0.69,z-0.20,0.19,1.38,0.20);
+        blocks.push({x:x+offset,z:z-0.20,w:0.19,d:0.20});
+      }
+      box(0x765a42,x,1.53,z,2.77,1.04,0.2);
       const canvas=document.createElement('canvas');
-      canvas.width=480;
-      canvas.height=168;
+      canvas.width=640;
+      canvas.height=240;
       const ctx=canvas.getContext('2d');
-      ctx.fillStyle='#f5ebcf';
-      ctx.fillRect(0,0,480,168);
-      ctx.strokeStyle='#7d674e';
-      ctx.lineWidth=3;
-      ctx.strokeRect(11,11,458,146);
-      ctx.fillStyle='#3b523f';
+      ctx.fillStyle='#fff0cd';
+      ctx.fillRect(0,0,640,240);
+      ctx.strokeStyle='#be9b72';
+      ctx.lineWidth=5;
+      ctx.beginPath();
+      if(ctx.roundRect)ctx.roundRect(13,13,614,214,25);
+      else ctx.rect(13,13,614,214);
+      ctx.stroke();
+      for(const x of [81,559]) {
+        ctx.fillStyle='#c77b73';
+        for(const [dx,dy,r] of [[0,17,15],[-16,-3,6],[0,-12,7],[16,-3,6]]) {
+          ctx.beginPath();
+          ctx.arc(x+dx,115+dy,r,0,Math.PI*2);
+          ctx.fill();
+        }
+      }
+      ctx.fillStyle='#6c624d';
       ctx.textAlign='center';
-      ctx.font='bold 31px sans-serif';
-      ctx.fillText('영근터',240,58);
-      ctx.font='bold 48px sans-serif';
-      ctx.fillText('방명록',240,120);
+      ctx.font='700 45px "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+      ctx.fillText('영근터',320,75);
+      ctx.fillStyle='#305943';
+      ctx.font='900 92px "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+      ctx.strokeStyle=ctx.fillStyle;
+      ctx.lineWidth=1.6;
+      ctx.lineJoin='round';
+      ctx.strokeText('방명록',320,181);
+      ctx.fillText('방명록',320,181);
       const texture=new THREE.CanvasTexture(canvas);
       texture.colorSpace=THREE.SRGBColorSpace;
-      const face=new THREE.Mesh(new THREE.PlaneGeometry(2.12,0.74),new THREE.MeshBasicMaterial({map:texture}));
-      face.position.set(x,1.38,z+0.092);
+      const face=new THREE.Mesh(new THREE.PlaneGeometry(2.64,0.96),new THREE.MeshBasicMaterial({map:texture}));
+      face.position.set(x,1.53,z+0.102);
       scene.add(face);
     }
 

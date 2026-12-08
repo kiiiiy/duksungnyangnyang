@@ -27,7 +27,7 @@ jobs:
           CAMPUS_WS_URL: ${{ vars.CAMPUS_WS_URL }}
         run: |
           mkdir -p _site/vendor
-          cp index.html style.css main.js walk.js campus-data.js campus.js social-ui.js online.js _site/
+          cp index.html style.css main.js walk.js campus-data.js campus.js social-ui.js campus-photos.js online.js _site/
           cp vendor/three.min.js vendor/LICENSE _site/vendor/
           touch _site/.nojekyll
           node --input-type=module <<'NODE'
